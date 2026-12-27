@@ -1,0 +1,95 @@
+[
+  {
+    "name": "@mozole/monolith (root)",
+    "path": "packages/ui/dist/index.js",
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ]
+  },
+  {
+    "name": "@mozole/monolith/core",
+    "path": "packages/ui/dist/core.js",
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ]
+  },
+  {
+    "name": "@mozole/monolith/surfaces-actions (wave 1)",
+    "path": "packages/ui/dist/components/wave1-surfaces-actions/index.js",
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ]
+  },
+  {
+    "name": "@mozole/monolith/core-forms (wave 2)",
+    "path": "packages/ui/dist/components/wave2-core-forms/index.js",
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ]
+  },
+  {
+    "name": "@mozole/monolith/advanced-forms (wave 3)",
+    "path": "packages/ui/dist/components/wave3-advanced-forms/index.js",
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ]
+  },
+  {
+    "name": "@mozole/monolith/navigation (wave 4)",
+    "path": "packages/ui/dist/components/wave4-navigation/index.js",
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ]
+  },
+  {
+    "name": "@mozole/monolith/overlays (wave 5)",
+    "path": "packages/ui/dist/components/wave5-overlays/index.js",
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ]
+  },
+  {
+    "name": "@mozole/monolith/data-feedback (wave 6)",
+    "path": "packages/ui/dist/components/wave6-data-feedback/index.js",
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ]
+  },
+  {
+    "name": "@mozole/monolith/data-visualization (wave 7)",
+    "path": "packages/ui/dist/components/wave7-data-visualization/index.js",
+    "ignore": [
+      "react",
+      "react-dom",
+      "react/jsx-runtime"
+    ]
+  },
+  {
+    "name": "@mozole/monolith/styles.css",
+    "path": "packages/ui/dist/styles.css"
+  },
+  {
+    "name": "@mozole/monolith/styles-no-preflight.css",
+    "path": "packages/ui/dist/styles-no-preflight.css"
+  },
+  {
+    "name": "@mozole/monolith/tokens.css",
+    "path": "packages/ui/dist/tokens.css"
+  }
+]

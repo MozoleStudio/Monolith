@@ -1,0 +1,62 @@
+{
+  "name": "@mozole/monolith-core",
+  "version": "0.1.0-beta.1",
+  "description": "Framework-free mathematical design system core and CSS token engine for Monolith (cubic superellipse geometry, OKLCH/APCA color, fluid scale, kinematics, and optical meniscus glass).",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://github.com/MozoleStudio/Monolith#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MozoleStudio/Monolith.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/MozoleStudio/Monolith/issues"
+  },
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "css-tokens",
+    "superellipse",
+    "oklch",
+    "apca",
+    "meniscus-glass",
+    "mathematics",
+    "monolith"
+  ],
+  "engines": {
+    "node": ">=22.15"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": [
+    "tokens/*.css"
+  ],
+  "files": [
+    "dist",
+    "tokens/monolith.css",
+    "LICENSE",
+    "README.md"
+  ],
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js",
+      "default": "./dist/src/index.js"
+    },
+    "./tokens.css": "./tokens/monolith.css"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "build:tokens": "node src/generate-tokens.ts",
+    "build": "node -e \"import('node:fs').then(fs => { fs.rmSync('dist', { recursive: true, force: true }); if (fs.existsSync('../../LICENSE')) fs.copyFileSync('../../LICENSE', 'LICENSE'); })\" && node src/generate-tokens.ts && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "prepublishOnly": "pnpm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  }
+}

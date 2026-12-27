@@ -1,0 +1,59 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreDependencies": [
+    "tailwindcss"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/**/*.{ts,mjs,js}"
+      ],
+      "project": [
+        "scripts/**/*.{ts,mjs,js}"
+      ]
+    },
+    "packages/core": {
+      "entry": [
+        "src/index.ts",
+        "test/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts",
+        "test/**/*.ts"
+      ]
+    },
+    "packages/icons": {
+      "entry": [
+        "test/*.test.mjs"
+      ],
+      "project": [
+        "test/**/*.mjs"
+      ]
+    },
+    "packages/ui": {
+      "entry": [
+        "src/index.ts",
+        "src/core.ts",
+        "src/components/wave1-surfaces-actions/index.ts",
+        "src/components/wave2-core-forms/index.ts",
+        "src/components/wave3-advanced-forms/index.ts",
+        "src/components/wave4-navigation/index.ts",
+        "src/components/wave5-overlays/index.ts",
+        "src/components/wave6-data-feedback/index.ts",
+        "src/components/wave7-data-visualization/index.ts",
+        "scripts/*.mjs",
+        "test/*.test.ts",
+        "test/spec-family-fixture.tsx",
+        "test/spec-fixture.tsx",
+        "test/harness/app.tsx",
+        "test/harness/fixtures.tsx"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "scripts/*.mjs",
+        "test/**/*.{ts,tsx,mjs}"
+      ]
+    }
+  }
+}

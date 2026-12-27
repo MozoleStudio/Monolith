@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 24
+
+jobs:
+  quality:
+    name: Lint & typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm run lint
+      - name: Typecheck (core, ui, tests)
+        run: pnpm run typecheck
+      - name: Icons QC
+        run: pnpm run test:icons
+
+  test:
+    name: Specification and package tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test
+        env:
+          MONOLITH_TEST_CONCURRENCY: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance
+          path: test-results/spec*
+          if-no-files-found: error
+
+  browser:
+    name: Build, DOM interactions & geometry audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build packages
+        run: pnpm run build
+        id: build
+      - name: DOM interactions
+        run: node scripts/test-dom-interactions.ts
+      - name: Compositor and motion
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm run test:compositor
+      - name: Geometry audit (Editorial, Dense, 360/768/667x375)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm run audit:geometry
+      - name: Touch floor audit (coarse 44 px, precision 24 px)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm run audit:touch
+      - name: Ink contrast audit (APCA floors on the rendered page)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm run audit:contrast
+      - name: Concentric corner geometry
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm run test:concentric
+
+  mutations:
+    name: Negative control mutations
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run document and code mutations
+        run: pnpm run test:mutations
+        env:
+          MONOLITH_MUTATION_CONCURRENCY: '2'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-controls
+          path: test-results/spec-mutations.json
+          retention-days: 7
+          if-no-files-found: error

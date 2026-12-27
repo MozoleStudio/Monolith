@@ -1,0 +1,43 @@
+{
+  "name": "@mozole/monolith-icons",
+  "version": "0.1.0-beta.1",
+  "description": "Monolith SVG icons in five harmonic optical sizes (12, 15, 20, 24, 30 u), with 648 outline and 424 filled variants plus SVG sprites.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://github.com/MozoleStudio/Monolith/tree/main/packages/icons",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MozoleStudio/Monolith.git",
+    "directory": "packages/icons"
+  },
+  "bugs": {
+    "url": "https://github.com/MozoleStudio/Monolith/issues"
+  },
+  "keywords": [
+    "icons",
+    "svg-icons",
+    "svg-sprite",
+    "design-system",
+    "optical-sizing",
+    "superellipse",
+    "monolith"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "files": [
+    "svg",
+    "sprites",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./svg/*.svg": "./svg/*.svg",
+    "./sprites/*.svg": "./sprites/*.svg"
+  },
+  "scripts": {
+    "test": "node --test test/icons-qc.test.mjs"
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="119" height="20" role="img" aria-label="spec: CC BY-ND 4.0">
+  <title>spec: CC BY-ND 4.0</title>
+  <clipPath id="r-spec">
+    <rect width="119" height="20" rx="3" fill="#fff"/>
+  </clipPath>
+  <g clip-path="url(#r-spec)">
+    <rect width="37" height="20" fill="#181410"/>
+    <rect x="37" width="82" height="20" fill="#3B3530"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <text x="195" y="140" transform="scale(.1)" fill="#fff" textLength="270">spec</text>
+    <text x="770" y="140" transform="scale(.1)" fill="#fff" textLength="720">CC BY-ND 4.0</text>
+  </g>
+</svg>

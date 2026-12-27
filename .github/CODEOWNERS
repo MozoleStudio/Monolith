@@ -1,0 +1,7 @@
+# Specification authority, conformance suites, and mutation controls require maintainer approval.
+/docs/                  @FatihAlper
+/packages/*/test/       @FatihAlper
+/scripts/spec/          @FatihAlper
+/LICENSE                @FatihAlper
+/LICENSE-docs           @FatihAlper
+/.github/               @FatihAlper

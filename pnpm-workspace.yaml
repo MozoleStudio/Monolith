@@ -1,0 +1,15 @@
+packages:
+  - packages/*
+
+# pnpm blocks dependency build scripts unless they are approved. esbuild's postinstall links the
+# platform binary that Vite and the CSS/token builds execute, so it is approved explicitly here
+# instead of allowing scripts for the whole dependency graph.
+allowBuilds:
+  esbuild: true
+
+# pnpm verifies new packages against minimumReleaseAge before linking them. playwright 1.66.0
+# was published inside the cutoff window, so it is explicitly exempted rather than relaxing
+# the policy for the whole dependency graph.
+minimumReleaseAgeExclude:
+  - playwright-core@1.66.0
+  - playwright@1.66.0

@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "property-disallowed-list": [
+      [
+        "will-change",
+        "backdrop-filter",
+        "-webkit-backdrop-filter"
+      ],
+      {
+        "severity": "warning",
+        "message": "Compositor/GPU cost review on low-end GPUs (property: %s)"
+      }
+    ],
+    "declaration-property-value-disallowed-list": [
+      {
+        "/^transition(-property)?$/": "/\\b(width|height|min-width|max-width|min-height|max-height|padding|padding-inline|padding-block|padding-top|padding-right|padding-bottom|padding-left|margin|margin-inline|margin-block|margin-top|margin-right|margin-bottom|margin-left|top|left|right|bottom|inset|grid-template-rows|grid-template-columns|border-radius|flex-basis)\\b/"
+      },
+      {
+        "severity": "warning",
+        "message": "Layout/paint property transition (%s: %s) — verify compositor cost on low-end hardware"
+      }
+    ]
+  }
+}

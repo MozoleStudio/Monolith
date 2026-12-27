@@ -1,0 +1,38 @@
+{
+  "extends": [
+    "stylelint-config-standard"
+  ],
+  "rules": {
+    "at-rule-no-unknown": [
+      true,
+      {
+        "ignoreAtRules": [
+          "import",
+          "source",
+          "layer",
+          "theme",
+          "utility",
+          "custom-variant",
+          "variant",
+          "reference",
+          "config",
+          "plugin"
+        ]
+      }
+    ],
+    "import-notation": "string",
+    "no-invalid-position-at-import-rule": null,
+    "at-rule-empty-line-before": [
+      "always",
+      {
+        "severity": "warning"
+      }
+    ],
+    "rule-empty-line-before": [
+      "always-multi-line",
+      {
+        "severity": "warning"
+      }
+    ]
+  }
+}

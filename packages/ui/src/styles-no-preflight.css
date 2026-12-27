@@ -1,0 +1,66 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source ".";
+@import "@mozole/monolith-core/tokens.css";
+
+@layer base {
+  :where([data-slot]),
+  :where([data-slot])::before,
+  :where([data-slot])::after,
+  :where([data-slot]) *,
+  :where([data-slot]) *::before,
+  :where([data-slot]) *::after,
+  .monolith-shape,
+  .monolith-shape-l,
+  .monolith-shape-r,
+  .monolith-shape-t,
+  .monolith-shape-b,
+  .monolith-shape *,
+  .monolith-shape::before,
+  .monolith-shape::after,
+  .monolith-shape-l *,
+  .monolith-shape-l::before,
+  .monolith-shape-l::after,
+  .monolith-shape-r *,
+  .monolith-shape-r::before,
+  .monolith-shape-r::after,
+  .monolith-shape-t *,
+  .monolith-shape-t::before,
+  .monolith-shape-t::after,
+  .monolith-shape-b *,
+  .monolith-shape-b::before,
+  .monolith-shape-b::after,
+  .monolith-region,
+  .monolith-region *,
+  .monolith-container,
+  .monolith-container-inner,
+  .monolith-container-tracks {
+    box-sizing: border-box;
+  }
+
+  :where([data-slot]) :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, figure, blockquote, pre),
+  :where([data-slot]:is(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, figure, blockquote, pre)) {
+    margin: 0;
+  }
+
+  :where([data-slot]) :where(ul, ol),
+  :where([data-slot]:is(ul, ol)) {
+    list-style: none;
+    padding: 0;
+  }
+
+  :where([data-slot]) :where(button, input, select, textarea),
+  :where([data-slot]:is(button, input, select, textarea)) {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+  }
+
+  :where([data-slot]) :where(button),
+  :where([data-slot]:is(button)) {
+    background-color: transparent;
+    border: 0 solid;
+    padding: 0;
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "threshold": 100,
+  "minLines": 8,
+  "minTokens": 70,
+  "reporters": [
+    "console",
+    "json"
+  ],
+  "output": "test-results/code-audit/jscpd",
+  "format": [
+    "typescript",
+    "tsx"
+  ],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/tokens/**",
+    "**/test/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.d.ts"
+  ],
+  "path": [
+    "packages/core/src",
+    "packages/ui/src"
+  ]
+}
