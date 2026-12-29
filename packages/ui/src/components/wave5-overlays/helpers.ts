@@ -429,6 +429,7 @@ function isPortalOrAuxiliaryRoot(el: HTMLElement): boolean {
     el.hasAttribute('data-monolith-glass-filter-svg') ||
     el.getAttribute('data-slot') === 'monolith-portal-scope' ||
     el.getAttribute('data-slot') === 'meniscus-glass-filter' ||
+    el.getAttribute('data-slot') === 'scrollbar-host' ||
     el.getAttribute('role') === 'dialog' ||
     el.getAttribute('role') === 'alertdialog'
   ) {

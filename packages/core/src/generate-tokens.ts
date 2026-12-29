@@ -781,14 +781,15 @@ ${denseContainerFluidVars}
     animation-play-state: paused;
   }
 
-  /* Scrollbar contract: with scrollbars="monolith" no native bar is painted anywhere; the host or a
-     ScrollArea draws the track. A consumer rule outside the layer overrides it. */
+  /* Scrollbar contract: with scrollbars="monolith" no native bar is painted anywhere except
+     subtrees marked data-native-scrollbar; the host or a ScrollArea draws the track. A consumer
+     rule outside the layer overrides it. */
   html[data-scrollbars="monolith"],
-  html[data-scrollbars="monolith"] * {
+  html[data-scrollbars="monolith"] :not([data-native-scrollbar]):not([data-native-scrollbar] *) {
     scrollbar-width: none;
   }
   html[data-scrollbars="monolith"]::-webkit-scrollbar,
-  html[data-scrollbars="monolith"] *::-webkit-scrollbar {
+  html[data-scrollbars="monolith"] :not([data-native-scrollbar]):not([data-native-scrollbar] *)::-webkit-scrollbar {
     display: none;
   }
 

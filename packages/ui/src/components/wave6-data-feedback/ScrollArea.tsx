@@ -1,8 +1,10 @@
+import { DirectionProvider, useDirection } from '@base-ui/react/direction-provider';
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area';
 import { useCallback, useRef, useState } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactElement, ReactNode, Ref } from 'react';
 import { cornerClearance, cornerRadius } from '@mozole/monolith-core';
 import {
+  useLocalDirection,
   useMeasuredRadius,
   useMonolith,
 } from '../../context/MonolithProvider.tsx';
@@ -192,9 +194,14 @@ export function ScrollArea({
   style,
 }: ScrollAreaProps) {
   const { density } = useMonolith();
+  const contextDir = useDirection();
   const { radius, measureRef } = useMeasuredRadius<HTMLDivElement>(null, 200, 0);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
   const viewportElRef = useRef<HTMLElement | null>(null);
+  const { dir: localDir } = useLocalDirection(undefined, rootRef);
+  const resolvedDir: 'ltr' | 'rtl' =
+    localDir === 'rtl' || localDir === 'ltr' ? localDir : contextDir;
   const [hostInsets, setHostInsets] = useState<HostCornerInsets>(NO_HOST_INSETS);
   const [hostRadius, setHostRadius] = useState(0);
   const [ownBorder, setOwnBorder] = useState(0);
@@ -203,6 +210,7 @@ export function ScrollArea({
   const [viewportEndPad, setViewportEndPad] = useState(0);
   const assignRoot = useCallback(
     (node: HTMLDivElement | null) => {
+      rootRef.current = node;
       setRootEl(node);
       measureRef(node);
     },
@@ -432,8 +440,15 @@ export function ScrollArea({
             overscrollBehaviorX: hasOverflowX ? 'contain' : 'auto',
             overscrollBehaviorY: hasOverflowY ? 'contain' : 'auto',
           };
+  const overflowStyle: CSSProperties =
+    orientation === 'vertical'
+      ? { overflowX: 'hidden', overflowY: 'scroll' }
+      : orientation === 'horizontal'
+        ? { overflowX: 'scroll', overflowY: 'hidden' }
+        : { overflowX: 'scroll', overflowY: 'scroll' };
   const mergedViewportStyle: CSSProperties = {
     '--r': `${focusRadius.toFixed(2)}px`,
+    ...overflowStyle,
     ...overscrollStyle,
     ...(effectiveViewportMaxHeight !== undefined
       ? { maxHeight: effectiveViewportMaxHeight }
@@ -444,106 +459,134 @@ export function ScrollArea({
 
   const trackVisibilityClass =
     scrollbarVisibility === 'present'
-      ? 'opacity-55 hover:opacity-100 data-[hovering]:opacity-100 data-[scrolling]:opacity-100'
+      ? 'opacity-100'
       : 'opacity-0 data-[hovering]:opacity-100 data-[scrolling]:opacity-100';
 
+  const hasBothTracks = showVertical && showHorizontal && hasOverflowX && hasOverflowY;
+  const dualCornerMargin = hasBothTracks ? trackEdgeOffset + SCROLLBAR_MIN_EDGE : 0;
+  const verticalOnLeft =
+    (verticalScrollbarSide === 'start' && resolvedDir !== 'rtl') ||
+    (verticalScrollbarSide === 'end' && resolvedDir === 'rtl');
+  const horizLeftMargin = Math.max(
+    cornerInset,
+    hostInsets.start,
+    verticalOnLeft ? dualCornerMargin : 0,
+  );
+  const horizRightMargin = Math.max(
+    cornerInset,
+    hostInsets.end,
+    !verticalOnLeft ? dualCornerMargin : 0,
+  );
+
   return (
-    <BaseScrollArea.Root
-      data-slot="scroll-area"
-      ref={assignRoot}
-      className={cn(
-        'group/scroll isolate relative flex flex-col overflow-hidden',
-        !flush && 'monolith-shape',
-        className,
-      )}
-      style={rootStyle}
-    >
-      <BaseScrollArea.Viewport
-        data-slot="scroll-area-viewport"
-        {...restViewportProps}
-        {...(viewportRender ? { render: viewportRender } : undefined)}
-        {...(mergedViewportTabIndex !== undefined
-          ? { tabIndex: mergedViewportTabIndex }
-          : undefined)}
-        ref={assignViewport}
+    <DirectionProvider direction={resolvedDir}>
+      <BaseScrollArea.Root
+        data-slot="scroll-area"
+        ref={assignRoot}
         className={cn(
-          'monolith-focusable-inset static min-h-0 flex-1 w-full',
-          viewportPropsClassName,
-          viewportClassName,
+          'group/scroll isolate relative flex flex-col overflow-hidden',
+          !flush && 'monolith-shape',
+          className,
         )}
-        style={mergedViewportStyle}
+        style={rootStyle}
       >
-        <BaseScrollArea.Content
-          {...(contentRender ? { render: contentRender } : undefined)}
+        <BaseScrollArea.Viewport
+          data-slot="scroll-area-viewport"
+          {...restViewportProps}
+          {...(viewportRender ? { render: viewportRender } : undefined)}
+          {...(mergedViewportTabIndex !== undefined
+            ? { tabIndex: mergedViewportTabIndex }
+            : undefined)}
+          ref={assignViewport}
           className={cn(
-            !flush && bottomGutterPx === 0 && 'pb-[var(--shell-inset)]',
-            contentClassName,
+            'monolith-focusable-inset static min-h-0 flex-1 w-full',
+            viewportPropsClassName,
+            viewportClassName,
           )}
-          style={{
-            '--scroll-gutter': `${gutterPx}px`,
-            '--shell-inset': `${shellInset}px`,
-            ...(orientation === 'vertical' ? { maxWidth: '100%' } : undefined),
-            ...shellInsetStyle,
-            ...contentStyle,
-          } as CSSProperties}
+          style={mergedViewportStyle}
         >
-          {children}
-        </BaseScrollArea.Content>
-      </BaseScrollArea.Viewport>
+          <BaseScrollArea.Content
+            {...(contentRender ? { render: contentRender } : undefined)}
+            className={cn(
+              !flush && bottomGutterPx === 0 && 'pb-[var(--shell-inset)]',
+              contentClassName,
+            )}
+            style={{
+              '--scroll-gutter': `${gutterPx}px`,
+              '--shell-inset': `${shellInset}px`,
+              ...(orientation === 'vertical'
+                ? { minWidth: 0, maxWidth: '100%', overflowX: 'clip' }
+                : undefined),
+              ...shellInsetStyle,
+              ...contentStyle,
+            } as CSSProperties}
+          >
+            {children}
+          </BaseScrollArea.Content>
+        </BaseScrollArea.Viewport>
 
-      {showVertical && (
-        <BaseScrollArea.Scrollbar
-          orientation="vertical"
-          style={
-            {
-              '--r': `${trackRadius.toFixed(2)}px`,
-              marginTop: `${Math.max(cornerInset, hostInsets.top)}px`,
-              marginBottom: `${Math.max(cornerInset, hostInsets.bottom, bottomGutterPx)}px`,
-              ...(verticalScrollbarSide === 'start'
-                ? {
-                    insetInlineStart: 0,
-                    insetInlineEnd: 'auto',
-                    marginInlineStart: `${trackEdgeOffset}px`,
-                  }
-                : { marginInlineEnd: `${trackEdgeOffset}px` }),
-            } as unknown as CSSProperties
-          }
-          className={cn(
-            'monolith-shape flex w-1.5 touch-none select-none bg-transparent transition-opacity duration-[var(--dur-micro)]',
-            trackVisibilityClass,
-          )}
-        >
-          <BaseScrollArea.Thumb
-            style={{ '--r': `${trackRadius.toFixed(2)}px` } as CSSProperties}
-            className="monolith-shape w-full bg-[var(--border-strong)]"
-          />
-        </BaseScrollArea.Scrollbar>
-      )}
+        {showVertical && (
+          <BaseScrollArea.Scrollbar
+            orientation="vertical"
+            style={
+              {
+                '--r': `${trackRadius.toFixed(2)}px`,
+                marginTop: `${Math.max(cornerInset, hostInsets.top)}px`,
+                marginBottom: `${Math.max(cornerInset, hostInsets.bottom, bottomGutterPx, dualCornerMargin)}px`,
+                ...(verticalScrollbarSide === 'start'
+                  ? {
+                      insetInlineStart: 0,
+                      insetInlineEnd: 'auto',
+                      marginInlineStart: `${trackEdgeOffset}px`,
+                    }
+                  : { marginInlineEnd: `${trackEdgeOffset}px` }),
+              } as unknown as CSSProperties
+            }
+            className={cn(
+              'group/scrollbar monolith-shape flex w-1.5 touch-none select-none bg-transparent transition-opacity duration-[var(--dur-micro)]',
+              trackVisibilityClass,
+            )}
+          >
+            <BaseScrollArea.Thumb
+              data-slot="scroll-area-thumb"
+              style={{ '--r': `${trackRadius.toFixed(2)}px` } as CSSProperties}
+              className="monolith-shape w-full bg-[var(--border-strong)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--ink-muted)] group-data-[scrolling]/scrollbar:bg-[var(--ink-muted)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[CanvasText]"
+            />
+          </BaseScrollArea.Scrollbar>
+        )}
 
-      {showHorizontal && (
-        <BaseScrollArea.Scrollbar
-          orientation="horizontal"
-          style={
-            {
-              '--r': `${trackRadius.toFixed(2)}px`,
-              marginLeft: `${Math.max(cornerInset, hostInsets.start)}px`,
-              marginRight: `${Math.max(cornerInset, hostInsets.end)}px`,
-              marginBottom: `${trackEdgeOffset}px`,
-            } as CSSProperties
-          }
-          className={cn(
-            'monolith-shape flex h-1.5 touch-none select-none bg-transparent transition-opacity duration-[var(--dur-micro)]',
-            trackVisibilityClass,
-          )}
-        >
-          <BaseScrollArea.Thumb
-            style={{ '--r': `${trackRadius.toFixed(2)}px` } as CSSProperties}
-            className="monolith-shape h-full bg-[var(--border-strong)]"
-          />
-        </BaseScrollArea.Scrollbar>
-      )}
+        {showHorizontal && (
+          <BaseScrollArea.Scrollbar
+            orientation="horizontal"
+            style={
+              {
+                '--r': `${trackRadius.toFixed(2)}px`,
+                ...(verticalScrollbarSide === 'start'
+                  ? {
+                      insetInlineStart: 'var(--scroll-area-corner-width)',
+                      insetInlineEnd: 0,
+                    }
+                  : undefined),
+                marginLeft: `${horizLeftMargin}px`,
+                marginRight: `${horizRightMargin}px`,
+                marginBottom: `${trackEdgeOffset}px`,
+              } as CSSProperties
+            }
+            className={cn(
+              'group/scrollbar monolith-shape flex h-1.5 touch-none select-none bg-transparent transition-opacity duration-[var(--dur-micro)]',
+              trackVisibilityClass,
+            )}
+          >
+            <BaseScrollArea.Thumb
+              data-slot="scroll-area-thumb"
+              style={{ '--r': `${trackRadius.toFixed(2)}px` } as CSSProperties}
+              className="monolith-shape h-full bg-[var(--border-strong)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--ink-muted)] group-data-[scrolling]/scrollbar:bg-[var(--ink-muted)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[CanvasText]"
+            />
+          </BaseScrollArea.Scrollbar>
+        )}
 
-      {showVertical && showHorizontal && <BaseScrollArea.Corner />}
-    </BaseScrollArea.Root>
+        {showVertical && showHorizontal && <BaseScrollArea.Corner />}
+      </BaseScrollArea.Root>
+    </DirectionProvider>
   );
 }

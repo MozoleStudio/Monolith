@@ -32,12 +32,72 @@ const LINGER_MS = 900;
 
 interface AxisGeometry {
   axis: Axis;
+  rtl: boolean;
   left: number;
   top: number;
   trackLength: number;
   thumbLength: number;
   thumbOffset: number;
   scrollRange: number;
+}
+
+interface ClipBounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+function isClippingOverflow(value: string): boolean {
+  return value === 'hidden' || value === 'clip' || value === 'auto' || value === 'scroll';
+}
+
+function visibleClipBounds(scroller: HTMLElement): ClipBounds {
+  let left = 0;
+  let top = 0;
+  let right = document.documentElement.clientWidth;
+  let bottom = window.innerHeight;
+  let anc = scroller.parentElement;
+  while (anc && anc !== document.documentElement) {
+    const cs = getComputedStyle(anc);
+    const clipX = isClippingOverflow(cs.overflowX);
+    const clipY = isClippingOverflow(cs.overflowY);
+    if (clipX || clipY) {
+      const ar = anc.getBoundingClientRect();
+      if (clipX) {
+        left = Math.max(left, ar.left);
+        right = Math.min(right, ar.right);
+      }
+      if (clipY) {
+        top = Math.max(top, ar.top);
+        bottom = Math.min(bottom, ar.bottom);
+      }
+    }
+    anc = anc.parentElement;
+  }
+  return { left, top, right, bottom };
+}
+
+function suspendScrollConstraints(scroller: HTMLElement, target: Target): () => void {
+  const elements: HTMLElement[] = [scroller];
+  if (target === 'page' && document.documentElement !== scroller) {
+    elements.push(document.documentElement);
+  }
+  const saved = elements.map((el) => ({
+    el,
+    scrollBehavior: el.style.scrollBehavior,
+    scrollSnapType: el.style.scrollSnapType,
+  }));
+  for (const { el } of saved) {
+    el.style.scrollBehavior = 'auto';
+    el.style.scrollSnapType = 'none';
+  }
+  return () => {
+    for (const item of saved) {
+      item.el.style.scrollBehavior = item.scrollBehavior;
+      item.el.style.scrollSnapType = item.scrollSnapType;
+    }
+  };
 }
 
 function scrollingElement(target: Target): HTMLElement {
@@ -131,30 +191,52 @@ function measure(target: Target, axis: Axis): AxisGeometry | null {
     }
   }
 
-  const length =
-    axis === 'y'
-      ? box.bottom - box.top - topInset - bottomInset
-      : box.right - box.left - startInset - endInset;
-  if (length <= PRECISION_MIN_PX) return null;
-  const thumb = Math.min(length, Math.max(PRECISION_MIN_PX, (length * client) / size));
-  const offset = axis === 'y' ? scroller.scrollTop : Math.abs(scroller.scrollLeft);
-  const rawThumbOffset = ((length - thumb) * Math.min(range, Math.max(0, offset))) / range;
-  const thumbOffset = axis === 'x' && rtl ? length - thumb - rawThumbOffset : rawThumbOffset;
   if (axis === 'y') {
+    const left = rtl ? box.left + edgeOffset : box.right - edgeOffset - SCROLLBAR_TRACK_PX;
+    let top = box.top + topInset;
+    let bottom = box.bottom - bottomInset;
+    if (!page) {
+      const clip = visibleClipBounds(scroller);
+      if (left < clip.left || left + SCROLLBAR_TRACK_PX > clip.right) return null;
+      if (clip.top > box.top) top = Math.max(top, clip.top + SCROLLBAR_MIN_EDGE);
+      if (clip.bottom < box.bottom) bottom = Math.min(bottom, clip.bottom - SCROLLBAR_MIN_EDGE);
+    }
+    const length = bottom - top;
+    if (length <= PRECISION_MIN_PX) return null;
+    const thumb = Math.min(length, Math.max(PRECISION_MIN_PX, (length * client) / size));
+    const offset = scroller.scrollTop;
+    const thumbOffset = ((length - thumb) * Math.min(range, Math.max(0, offset))) / range;
     return {
       axis,
-      left: rtl ? box.left + edgeOffset : box.right - edgeOffset - SCROLLBAR_TRACK_PX,
-      top: box.top + topInset,
+      rtl,
+      left,
+      top,
       trackLength: length,
       thumbLength: thumb,
       thumbOffset,
       scrollRange: range,
     };
   }
+  const top = box.bottom - edgeOffset - SCROLLBAR_TRACK_PX;
+  let left = box.left + startInset;
+  let right = box.right - endInset;
+  if (!page) {
+    const clip = visibleClipBounds(scroller);
+    if (top < clip.top || top + SCROLLBAR_TRACK_PX > clip.bottom) return null;
+    if (clip.left > box.left) left = Math.max(left, clip.left + SCROLLBAR_MIN_EDGE);
+    if (clip.right < box.right) right = Math.min(right, clip.right - SCROLLBAR_MIN_EDGE);
+  }
+  const length = right - left;
+  if (length <= PRECISION_MIN_PX) return null;
+  const thumb = Math.min(length, Math.max(PRECISION_MIN_PX, (length * client) / size));
+  const offset = Math.abs(scroller.scrollLeft);
+  const rawThumbOffset = ((length - thumb) * Math.min(range, Math.max(0, offset))) / range;
+  const thumbOffset = rtl ? length - thumb - rawThumbOffset : rawThumbOffset;
   return {
     axis,
-    left: box.left + startInset,
-    top: box.bottom - edgeOffset - SCROLLBAR_TRACK_PX,
+    rtl,
+    left,
+    top,
     trackLength: length,
     thumbLength: thumb,
     thumbOffset,
@@ -166,6 +248,7 @@ function sameGeometry(a: AxisGeometry | null, b: AxisGeometry | null): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
   return (
+    a.rtl === b.rtl &&
     a.left === b.left &&
     a.top === b.top &&
     a.trackLength === b.trackLength &&
@@ -252,7 +335,16 @@ export function ScrollbarHost() {
       if (targetRef.current !== next) axesRef.current = { y: false, x: false };
       axesRef.current[axis] = true;
       targetRef.current = next;
+      const axes = axesRef.current;
+      const y = axes.y ? measure(next, 'y') : null;
+      const x = axes.x ? measure(next, 'x') : null;
+      lastSignatureRef.current = {
+        target: next,
+        axes: { y: axes.y, x: axes.x },
+        values: scrollSignature(next),
+      };
       setTarget(next);
+      setGeometry((old) => (sameGeometry(old.y, y) && sameGeometry(old.x, x) ? old : { y, x }));
       setEngaged(true);
       hideSoon();
     },
@@ -287,11 +379,13 @@ export function ScrollbarHost() {
     // result while the pointer stays over the same element and only re-resolve when the event
     // target changes.
     let lastMoveTarget: Element | null = null;
-    let lastMoveScroller: Target | null = null;
+    let lastMoveScrollerY: Target | null = null;
+    let lastMoveScrollerX: Target | null = null;
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch' || pointerFrame) return;
       pointerFrame = requestAnimationFrame(() => {
         pointerFrame = 0;
+        if (draggingRef.current) return;
         const el = event.target instanceof Element ? event.target : null;
         if (el?.closest('[data-slot="scrollbar-host"]')) {
           holdRef.current = true;
@@ -300,17 +394,25 @@ export function ScrollbarHost() {
         holdRef.current = false;
         if (el !== lastMoveTarget) {
           lastMoveTarget = el;
-          lastMoveScroller = findScroller(el, 'y');
+          lastMoveScrollerY = findScroller(el, 'y');
+          lastMoveScrollerX = findScroller(el, 'x');
         }
-        const yScroller = lastMoveScroller;
-        if (yScroller) {
+        if (lastMoveScrollerY) {
           const box =
-            yScroller === 'page'
+            lastMoveScrollerY === 'page'
               ? { right: document.documentElement.clientWidth, left: 0 }
-              : yScroller.getBoundingClientRect();
-          const rtl = getComputedStyle(yScroller === 'page' ? document.documentElement : yScroller).direction === 'rtl';
+              : lastMoveScrollerY.getBoundingClientRect();
+          const rtl = getComputedStyle(lastMoveScrollerY === 'page' ? document.documentElement : lastMoveScrollerY).direction === 'rtl';
           const near = rtl ? event.clientX - box.left : box.right - event.clientX;
-          if (near >= 0 && near <= REVEAL_ZONE_PX) reveal(yScroller, 'y');
+          if (near >= 0 && near <= REVEAL_ZONE_PX) reveal(lastMoveScrollerY, 'y');
+        }
+        if (lastMoveScrollerX) {
+          const box =
+            lastMoveScrollerX === 'page'
+              ? { bottom: window.innerHeight }
+              : lastMoveScrollerX.getBoundingClientRect();
+          const nearBottom = box.bottom - event.clientY;
+          if (nearBottom >= 0 && nearBottom <= REVEAL_ZONE_PX) reveal(lastMoveScrollerX, 'x');
         }
       });
     };
@@ -373,26 +475,38 @@ export function ScrollbarHost() {
     return () => cancelAnimationFrame(frame);
   }, [engaged, density]);
 
-  const startDrag = (axis: Axis, geo: AxisGeometry) => (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+  const beginDrag = (
+    axis: Axis,
+    geo: AxisGeometry,
+    captureEl: HTMLDivElement,
+    event: ReactPointerEvent<HTMLDivElement>,
+    startScrollOverride?: number,
+    restoreOverride?: () => void,
+  ) => {
     const current = targetRef.current;
-    if (!current) return;
-    event.preventDefault();
+    if (!current) {
+      restoreOverride?.();
+      return;
+    }
+    const travel = geo.trackLength - geo.thumbLength;
+    if (travel <= 0) {
+      restoreOverride?.();
+      return;
+    }
     activeDragCleanupRef.current?.();
-    const thumb = event.currentTarget;
     try {
-      thumb.setPointerCapture(event.pointerId);
+      captureEl.setPointerCapture(event.pointerId);
     } catch {
       // Ignore synthetic events without an active pointer.
     }
     draggingRef.current = true;
     holdRef.current = true;
     const scroller = scrollingElement(current);
+    const restoreScroll = restoreOverride ?? suspendScrollConstraints(scroller, current);
     const startPointer = axis === 'y' ? event.clientY : event.clientX;
-    const startScroll = axis === 'y' ? scroller.scrollTop : scroller.scrollLeft;
-    const travel = geo.trackLength - geo.thumbLength;
+    const startScroll = startScrollOverride ?? (axis === 'y' ? scroller.scrollTop : scroller.scrollLeft);
     const move = (e: PointerEvent) => {
-      const delta = ((axis === 'y' ? e.clientY : e.clientX) - startPointer) * (geo.scrollRange / Math.max(1, travel));
+      const delta = ((axis === 'y' ? e.clientY : e.clientX) - startPointer) * (geo.scrollRange / travel);
       if (axis === 'y') scroller.scrollTop = startScroll + delta;
       else scroller.scrollLeft = startScroll + delta;
     };
@@ -400,10 +514,11 @@ export function ScrollbarHost() {
     const end = () => {
       if (ended) return;
       ended = true;
-      thumb.removeEventListener('pointermove', move);
-      thumb.removeEventListener('pointerup', end);
-      thumb.removeEventListener('pointercancel', end);
-      thumb.removeEventListener('lostpointercapture', end);
+      captureEl.removeEventListener('pointermove', move);
+      captureEl.removeEventListener('pointerup', end);
+      captureEl.removeEventListener('pointercancel', end);
+      captureEl.removeEventListener('lostpointercapture', end);
+      restoreScroll();
       if (activeDragCleanupRef.current === end) {
         activeDragCleanupRef.current = null;
       }
@@ -412,10 +527,47 @@ export function ScrollbarHost() {
       hideSoon();
     };
     activeDragCleanupRef.current = end;
-    thumb.addEventListener('pointermove', move);
-    thumb.addEventListener('pointerup', end);
-    thumb.addEventListener('pointercancel', end);
-    thumb.addEventListener('lostpointercapture', end);
+    captureEl.addEventListener('pointermove', move);
+    captureEl.addEventListener('pointerup', end);
+    captureEl.addEventListener('pointercancel', end);
+    captureEl.addEventListener('lostpointercapture', end);
+  };
+
+  const startDrag = (axis: Axis, geo: AxisGeometry) => (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    beginDrag(axis, geo, event.currentTarget, event);
+  };
+
+  const onTrackPointerDown = (axis: Axis, geo: AxisGeometry) => (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.target instanceof Element && event.target.closest('[data-slot="scrollbar-overlay-thumb"]')) {
+      return;
+    }
+    const current = targetRef.current;
+    if (!current) return;
+    const travel = geo.trackLength - geo.thumbLength;
+    if (travel <= 0) return;
+    event.preventDefault();
+    const clickPos = (axis === 'y' ? event.clientY - geo.top : event.clientX - geo.left) - geo.thumbLength / 2;
+    const clampedThumb = Math.min(travel, Math.max(0, clickPos));
+    const ratio = clampedThumb / travel;
+    const nextScroll =
+      axis === 'y'
+        ? ratio * geo.scrollRange
+        : geo.rtl
+          ? -(1 - ratio) * geo.scrollRange
+          : ratio * geo.scrollRange;
+    const scroller = scrollingElement(current);
+    const restoreScroll = suspendScrollConstraints(scroller, current);
+    if (axis === 'y') scroller.scrollTop = nextScroll;
+    else scroller.scrollLeft = nextScroll;
+    const updated = measure(current, axis);
+    if (updated) {
+      setGeometry((old) => (axis === 'y' ? { ...old, y: updated } : { ...old, x: updated }));
+    }
+    beginDrag(axis, updated ?? geo, event.currentTarget, event, axis === 'y' ? scroller.scrollTop : scroller.scrollLeft, restoreScroll);
   };
 
   const pageTrack = (axis: Axis, geo: AxisGeometry | null) => {
@@ -434,16 +586,17 @@ export function ScrollbarHost() {
         data-slot="scrollbar-overlay"
         data-orientation={vertical ? 'vertical' : 'horizontal'}
         data-visible={engaged ? '' : undefined}
+        onPointerDown={onTrackPointerDown(axis, geo)}
         style={style}
         className={cn(
-          'monolith-shape fixed bg-transparent transition-opacity duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
+          'monolith-shape fixed touch-none select-none bg-transparent transition-opacity duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
           engaged ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
         )}
       >
         <div
           data-slot="scrollbar-overlay-thumb"
           onPointerDown={startDrag(axis, geo)}
-          className="monolith-shape absolute cursor-default touch-none bg-[var(--border-strong)] hover:bg-[var(--ink-muted)]"
+          className="monolith-shape absolute cursor-default touch-none bg-[var(--border-strong)] hover:bg-[var(--ink-muted)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[CanvasText]"
           style={
             {
               '--r': `${trackRadius.toFixed(2)}px`,
