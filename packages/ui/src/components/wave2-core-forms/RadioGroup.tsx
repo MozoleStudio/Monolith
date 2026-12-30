@@ -124,7 +124,7 @@ export function RadioItem({
           ? 'border-[var(--status-danger-border)] [transition:none]'
           : 'border-[var(--border-strong)] [&:not([data-disabled])]:hover:border-[var(--border-hover)] data-[checked]:border-[var(--accent-focus)] data-[invalid]:border-[var(--status-danger-border)] data-[invalid]:[transition:none] aria-[invalid=true]:border-[var(--status-danger-border)] aria-[invalid=true]:[transition:none]',
         'forced-colors:border-[ButtonText] forced-colors:data-[checked]:border-[Highlight]',
-        'transition-colors duration-[var(--dur-micro)] [transition-timing-function:var(--ease-n3)]',
+        'transition-colors duration-[var(--dur-micro)] [transition-timing-function:var(--ease-n3)] active:duration-0',
         !hasLabel && 'data-[disabled]:opacity-[var(--disabled-opacity)]',
         'data-[disabled]:cursor-not-allowed',
         'cursor-pointer',

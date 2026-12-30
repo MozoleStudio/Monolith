@@ -434,7 +434,7 @@ export function DropdownMenuItem({
       className={mergeClassNameProp(
         cn(
           DIRECTIONAL_ITEM_BASE,
-          'min-h-[var(--ctrl-row)]',
+          'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
           controlType[density].primary,
           destructive
             ? 'text-[var(--status-danger-ink)] data-[highlighted]:text-[var(--status-danger-ink)]'
@@ -476,7 +476,7 @@ export function DropdownMenuCheckboxItem({
         cn(
           DIRECTIONAL_ITEM_BASE,
           'text-[var(--ink-secondary)]',
-          'min-h-[var(--ctrl-row)]',
+          'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
           controlType[density].primary,
         ),
         className,
@@ -517,7 +517,7 @@ export function DropdownMenuRadioItem({
         cn(
           DIRECTIONAL_ITEM_BASE,
           'text-[var(--ink-secondary)]',
-          'min-h-[var(--ctrl-row)]',
+          'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
           controlType[density].primary,
         ),
         className,
@@ -568,7 +568,7 @@ export function DropdownMenuSubTrigger({
         cn(
           DIRECTIONAL_ITEM_BASE,
           'text-[var(--ink-secondary)]',
-          'min-h-[var(--ctrl-row)]',
+          'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
           controlType[density].primary,
         ),
         className,

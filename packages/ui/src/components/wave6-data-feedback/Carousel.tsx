@@ -13,6 +13,7 @@ import {
 } from '@mozole/monolith-core';
 import {
   FlushClipProvider,
+  useFrostedSurface,
   useMeasuredRadius,
   useMonolith,
 } from '../../context/MonolithProvider.tsx';
@@ -58,6 +59,76 @@ const DRAG_ACTIVATION_PX = M / 15;
 
 /** Settle animation handle, so a grab mid-settle can suspend the spring instead of racing it. */
 const SETTLE_ANIMATION_ID = 'monolith-spring-settle';
+
+interface CarouselOverlayControlsProps {
+  canPrev: boolean;
+  canNext: boolean;
+  onStep: (delta: number) => void;
+  btnInsetPx: number;
+  btnSize: number;
+  btnRadius: number;
+  isDense: boolean;
+}
+
+function CarouselOverlayControls({
+  canPrev,
+  canNext,
+  onStep,
+  btnInsetPx,
+  btnSize,
+  btnRadius,
+  isDense,
+}: CarouselOverlayControlsProps) {
+  const { surfaceClass } = useFrostedSurface({ globalCheck: true });
+
+  return (
+    <>
+      <button
+        type="button"
+        disabled={!canPrev}
+        onClick={() => onStep(-1)}
+        aria-label="Previous slide"
+        className={withHitArea(
+          'monolith-shape monolith-focusable',
+          surfaceClass,
+          '[--glass-elevation:var(--shadow-1)] absolute top-1/2 flex -translate-y-1/2 items-center justify-center transition-[opacity,color,border-color] duration-[var(--dur-micro)] active:duration-0 hover:border-[var(--border-hover)] disabled:cursor-not-allowed disabled:opacity-[var(--disabled-opacity)] disabled:shadow-none',
+        )}
+        style={
+          {
+            insetInlineStart: `${btnInsetPx}px`,
+            width: `${btnSize}px`,
+            height: `${btnSize}px`,
+            '--r': `${btnRadius.toFixed(2)}px`,
+          } as CSSProperties
+        }
+      >
+        <ChevronLeft size={isDense ? 12 : 15} className="rtl:-scale-x-100" aria-hidden="true" />
+      </button>
+
+      <button
+        type="button"
+        disabled={!canNext}
+        onClick={() => onStep(1)}
+        aria-label="Next slide"
+        className={withHitArea(
+          'monolith-shape monolith-focusable',
+          surfaceClass,
+          '[--glass-elevation:var(--shadow-1)] absolute top-1/2 flex -translate-y-1/2 items-center justify-center transition-[opacity,color,border-color] duration-[var(--dur-micro)] active:duration-0 hover:border-[var(--border-hover)] disabled:cursor-not-allowed disabled:opacity-[var(--disabled-opacity)] disabled:shadow-none',
+        )}
+        style={
+          {
+            insetInlineEnd: `${btnInsetPx}px`,
+            width: `${btnSize}px`,
+            height: `${btnSize}px`,
+            '--r': `${btnRadius.toFixed(2)}px`,
+          } as CSSProperties
+        }
+      >
+        <ChevronRight size={isDense ? 12 : 15} className="rtl:-scale-x-100" aria-hidden="true" />
+      </button>
+    </>
+  );
+}
 
 /** Only the tail of the gesture predicts the release; older samples cannot change `v0`. */
 export function Carousel({
@@ -536,47 +607,15 @@ export function Carousel({
         </div>
 
         {showControls && total > 1 && controlsPlacement === 'overlay' && (
-          <>
-            <button
-              type="button"
-              disabled={!canPrev}
-              onClick={() => step(-1)}
-              aria-label="Previous slide"
-              className={withHitArea(
-                'monolith-shape monolith-focusable glass-meniscus-frosted [--glass-elevation:var(--shadow-1)] absolute top-1/2 flex -translate-y-1/2 items-center justify-center transition-[opacity,color,border-color] duration-[var(--dur-micro)] active:duration-0 hover:border-[var(--border-hover)] disabled:cursor-not-allowed disabled:opacity-[var(--disabled-opacity)] disabled:shadow-none',
-              )}
-              style={
-                {
-                  insetInlineStart: `${btnInsetPx}px`,
-                  width: `${btnSize}px`,
-                  height: `${btnSize}px`,
-                  '--r': `${btnRadius.toFixed(2)}px`,
-                } as CSSProperties
-              }
-            >
-              <ChevronLeft size={isDense ? 12 : 15} className="rtl:-scale-x-100" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              disabled={!canNext}
-              onClick={() => step(1)}
-              aria-label="Next slide"
-              className={withHitArea(
-                'monolith-shape monolith-focusable glass-meniscus-frosted [--glass-elevation:var(--shadow-1)] absolute top-1/2 flex -translate-y-1/2 items-center justify-center transition-[opacity,color,border-color] duration-[var(--dur-micro)] active:duration-0 hover:border-[var(--border-hover)] disabled:cursor-not-allowed disabled:opacity-[var(--disabled-opacity)] disabled:shadow-none',
-              )}
-              style={
-                {
-                  insetInlineEnd: `${btnInsetPx}px`,
-                  width: `${btnSize}px`,
-                  height: `${btnSize}px`,
-                  '--r': `${btnRadius.toFixed(2)}px`,
-                } as CSSProperties
-              }
-            >
-              <ChevronRight size={isDense ? 12 : 15} className="rtl:-scale-x-100" aria-hidden="true" />
-            </button>
-          </>
+          <CarouselOverlayControls
+            canPrev={canPrev}
+            canNext={canNext}
+            onStep={step}
+            btnInsetPx={btnInsetPx}
+            btnSize={btnSize}
+            btnRadius={btnRadius}
+            isDense={isDense}
+          />
         )}
       </div>
 

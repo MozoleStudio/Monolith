@@ -264,8 +264,8 @@ describe('Control typography, tracking, and RTL isolation', () => {
       );
       assert.equal(metrics.badge.lineRects, 1, `Badge label must remain single-line, got ${metrics.badge.lineRects} client rects`);
       assert.ok(
-        Math.abs(metrics.badge.lineHeight - metrics.badge.fontSize * 1.25) <= 0.5,
-        `Badge line-height ${metrics.badge.lineHeight}px expected ~${(metrics.badge.fontSize * 1.25).toFixed(2)}px`,
+        Math.abs(metrics.badge.lineHeight - metrics.badge.fontSize) <= 0.5,
+        `Badge line-height ${metrics.badge.lineHeight}px expected ~${metrics.badge.fontSize.toFixed(2)}px (lineHeight = 1.0)`,
       );
       assert.ok(
         Math.abs(metrics.badge.height - CONTROL_HEIGHTS.dense.sm) <= 0.6,

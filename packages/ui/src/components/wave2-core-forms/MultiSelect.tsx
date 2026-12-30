@@ -968,7 +968,7 @@ export function MultiSelect({
                             paddingInlineEnd: `${Math.max(8, Math.round(searchInputRadius))}px`,
                           } as CSSProperties)}
                           className={cn(
-                            'monolith-shape monolith-focusable w-full border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]',
+                            'monolith-shape monolith-focusable w-full border border-[var(--border-strong)] hover:border-[var(--border-hover)] focus-visible:border-[var(--accent-focus)] transition-colors duration-[var(--dur-micro)] [transition-timing-function:var(--ease-n3)] focus-visible:[transition:none] bg-[var(--surface-1)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]',
                             'h-[var(--ms-search-h)] pointer-coarse:min-h-[var(--touch-min)]',
                             controlType[density].primary,
                             'leading-tight',
@@ -985,7 +985,6 @@ export function MultiSelect({
                     >
                       <ScrollArea
                         flush
-                        reserveGutter={false}
                         viewportTabIndex={-1}
                         cornerInset={Math.max(4, Math.ceil(popupPad))}
                         className="min-h-0 flex-1 w-full"

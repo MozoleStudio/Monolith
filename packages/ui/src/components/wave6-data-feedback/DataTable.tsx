@@ -952,8 +952,8 @@ export function DataTable<T>({
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               className={cn(
-                'monolith-shape monolith-focusable w-full border border-[var(--border-subtle)] bg-[var(--surface-1)] ps-[var(--ctrl-row)] pe-[var(--space-sibling)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-[border-color] duration-[var(--dur-micro)] hover:border-[var(--border-strong)] focus-visible:border-[var(--accent-focus)] leading-none',
-                isDense ? 'h-[var(--ctrl-row)] pointer-coarse:h-[var(--touch-min)]' : 'h-[var(--ctrl-sm)] pointer-coarse:h-[var(--touch-min)]',
+                'monolith-shape monolith-focusable w-full border border-[var(--border-strong)] bg-[var(--surface-1)] ps-[var(--ctrl-row)] pe-[var(--space-sibling)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-[border-color] duration-[var(--dur-micro)] hover:border-[var(--border-hover)] focus-visible:border-[var(--accent-focus)] leading-none',
+                isDense ? 'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]' : 'min-h-[var(--ctrl-sm)] pointer-coarse:min-h-[var(--touch-min)]',
                 controlType[density].primary,
               )}
               style={{ '--r': `${searchInputRadius.toFixed(2)}px` } as CSSProperties}

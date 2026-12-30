@@ -400,7 +400,6 @@ function SelectPopupShell({
         >
           <ScrollArea
             flush
-            reserveGutter={false}
             viewportRef={viewportElRef}
             viewportTabIndex={-1}
             cornerInset={Math.max(4, Math.ceil(popupPad))}
@@ -514,10 +513,7 @@ export function SelectItem({
       style={mergeRadiusStyle(
         radius,
         style,
-        {
-          minHeight: `${itemHeight}px`,
-          ...interiorPaddingStyle(radius),
-        },
+        interiorPaddingStyle(radius),
       )}
       className={cn(
         'monolith-shape monolith-focus-directional relative flex w-full items-center justify-between gap-[var(--space-tight)] select-none outline-none cursor-pointer',
@@ -527,7 +523,7 @@ export function SelectItem({
         'data-[disabled]:opacity-[var(--disabled-opacity)] data-[disabled]:cursor-not-allowed',
         controlType[density].primary,
         'leading-tight',
-        'min-h-[var(--ctrl-row)]',
+        'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
         className,
       )}
       {...props}

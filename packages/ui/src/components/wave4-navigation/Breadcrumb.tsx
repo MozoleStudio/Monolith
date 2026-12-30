@@ -364,7 +364,7 @@ export function BreadcrumbEllipsis({
       )}
       style={{ width: `${size}px`, height: `${size}px`, ...style }}
     >
-      <MoreHorizontal size={density === 'editorial' ? 15 : 13} aria-hidden="true" />
+      <MoreHorizontal size={density === 'editorial' ? 15 : 12} aria-hidden="true" />
       <span className="sr-only">{label}</span>
     </span>
   );

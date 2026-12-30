@@ -1,11 +1,12 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react';
-import { MIN_LABEL_PX, cornerRadius } from '@mozole/monolith-core';
+import { cornerRadius } from '@mozole/monolith-core';
 import {
   useConcentricRadius,
   useMonolith,
 } from '../../context/MonolithProvider.tsx';
 import { cn } from '../../utils/cn.ts';
 import { isolateBidiChildren } from '../../utils/bidi.tsx';
+import { controlType } from '../../utils/typography.ts';
 import { interiorPaddingStyle } from '../interior-padding.ts';
 import { resolveBadgeHeight } from './_internal.ts';
 import type { BadgeSize, MonolithCSSProperties } from './_internal.ts';
@@ -139,7 +140,6 @@ export function Badge({
   const mergedStyle: MonolithCSSProperties = {
     '--r': `${radius.toFixed(2)}px`,
     minHeight: `${height}px`,
-    fontSize: `calc(${MIN_LABEL_PX} * var(--type-unit, 1px))`,
     ...interiorPaddingStyle(radius),
     ...style,
   };
@@ -151,7 +151,9 @@ export function Badge({
       data-badge-variant={variant}
       data-badge-size={size}
       className={cn(
-        'monolith-shape inline-flex max-w-full min-w-0 items-center gap-[var(--space-micro)] overflow-hidden border py-[var(--space-hairline)] font-medium leading-tight tracking-[0.01em] whitespace-nowrap select-none',
+        'monolith-shape inline-flex max-w-full min-w-0 items-center gap-[var(--space-micro)] overflow-hidden border font-medium whitespace-nowrap select-none',
+        controlType[density].secondary,
+        'leading-none',
         BADGE_VARIANT_STYLES[variant],
         className,
       )}
@@ -159,7 +161,9 @@ export function Badge({
       {...rest}
     >
       {dot && <StatusDot variant={variant} size="sm" pulse={pulse} />}
-      <span className="min-w-0 truncate">{isolateBidiChildren(children, 'badge')}</span>
+      <span className="min-w-0 truncate py-[var(--space-hairline)]">
+        {isolateBidiChildren(children, 'badge')}
+      </span>
     </span>
   );
 }

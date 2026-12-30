@@ -20,6 +20,7 @@ import { controlType, flowingTextStyle } from '../../utils/typography.ts';
 import {
   ConcentricProvider,
   ConcentricReset,
+  FrostedOverlayScope,
   FrostedPrimaryBoundary,
   MonolithPortalScope,
   getSafePadding,
@@ -731,15 +732,73 @@ export function FloatingNav({
 
   const adaptiveThemeAttr = adaptivePolarity && sampledTheme ? sampledTheme : undefined;
 
+  const isFrostedBar = glass && surface === 'frosted';
+  const { isSteppedDown: barSteppedDown, surfaceClass: barSurfaceClass } = useFrostedSurface({
+    globalCheck: isFrostedBar,
+  });
+
   const surfaceClasses = glass
     ? surface === 'frosted'
-      ? 'glass-meniscus-frosted'
+      ? barSurfaceClass
       : 'glass-meniscus'
     : 'border border-[var(--border-subtle)] bg-[var(--surface-2)] shadow-[var(--shadow-2)]';
 
   const headerZStyle: CSSProperties = sticky ? { zIndex: zLayer('header') } : {};
 
   if (!isSplit) {
+    const unifiedInner = (
+      <ConcentricProvider
+        outerShortSide={unifiedShortSide}
+        accumulatedPadding={shellPad}
+        borderWidth={1}
+      >
+        <div
+          className={cn(
+            'flex w-full flex-wrap items-center justify-between',
+            density === 'editorial' ? 'gap-[var(--space-tight)]' : 'gap-[var(--space-micro)]',
+          )}
+        >
+          {(hasBrand || hasSwitcher) && (
+            <div
+              className={cn(
+                'flex shrink-0 items-center gap-[var(--space-tight)] font-medium text-[var(--ink-primary)]',
+                density === 'editorial' ? 'ps-[var(--space-snug)]' : 'ps-[var(--space-tight)]',
+              )}
+              style={{ minHeight: `${itemHeight}px` }}
+            >
+              {brand}
+              {switcher}
+            </div>
+          )}
+
+          {hasLinks && (
+            <nav
+              aria-label={navAriaLabel}
+              className={cn(
+                'flex min-w-0 flex-1 items-center justify-center overflow-x-auto',
+                density === 'editorial' ? 'gap-[var(--space-inline)]' : 'gap-[var(--space-hairline)]',
+              )}
+            >
+              {links}
+            </nav>
+          )}
+
+          {children}
+
+          {hasActions && (
+            <div
+              className={cn(
+                'flex shrink-0 items-center',
+                density === 'editorial' ? 'gap-[var(--space-micro)]' : 'gap-[var(--space-inline)]',
+              )}
+            >
+              {actions}
+            </div>
+          )}
+        </div>
+      </ConcentricProvider>
+    );
+
     return (
       <RootTag
         data-slot="floating-nav"
@@ -747,6 +806,8 @@ export function FloatingNav({
         ref={unifiedRef as never}
         data-layout="unified"
         data-density={density}
+        data-frosted-stepped-down={isFrostedBar && barSteppedDown ? 'true' : undefined}
+        data-stepped-down={isFrostedBar && barSteppedDown ? 'true' : undefined}
         {...(adaptiveThemeAttr ? { 'data-theme': adaptiveThemeAttr } : undefined)}
         data-glass-refract={glass ? 'off' : undefined}
         className={cn(
@@ -766,56 +827,13 @@ export function FloatingNav({
           } as CSSProperties
         }
       >
-        <ConcentricProvider
-          outerShortSide={unifiedShortSide}
-          accumulatedPadding={shellPad}
-          borderWidth={1}
-        >
-          <div
-            className={cn(
-              'flex w-full flex-wrap items-center justify-between',
-              density === 'editorial' ? 'gap-[var(--space-tight)]' : 'gap-[var(--space-micro)]',
-            )}
-          >
-            {(hasBrand || hasSwitcher) && (
-              <div
-                className={cn(
-                  'flex shrink-0 items-center gap-[var(--space-tight)] font-medium text-[var(--ink-primary)]',
-                  density === 'editorial' ? 'ps-[var(--space-snug)]' : 'ps-[var(--space-tight)]',
-                )}
-                style={{ minHeight: `${itemHeight}px` }}
-              >
-                {brand}
-                {switcher}
-              </div>
-            )}
-
-            {hasLinks && (
-              <nav
-                aria-label={navAriaLabel}
-                className={cn(
-                  'flex min-w-0 flex-1 items-center justify-center overflow-x-auto',
-                  density === 'editorial' ? 'gap-[var(--space-inline)]' : 'gap-[var(--space-hairline)]',
-                )}
-              >
-                {links}
-              </nav>
-            )}
-
-            {children}
-
-            {hasActions && (
-              <div
-                className={cn(
-                  'flex shrink-0 items-center',
-                  density === 'editorial' ? 'gap-[var(--space-micro)]' : 'gap-[var(--space-inline)]',
-                )}
-              >
-                {actions}
-              </div>
-            )}
-          </div>
-        </ConcentricProvider>
+        {isFrostedBar ? (
+          <FrostedOverlayScope steppedDown={barSteppedDown}>
+            {unifiedInner}
+          </FrostedOverlayScope>
+        ) : (
+          unifiedInner
+        )}
       </RootTag>
     );
   }
@@ -992,23 +1010,8 @@ export function FloatingNav({
         )}
         style={{ ...headerZStyle, ...style }}
       >
-        {hasLeftIsland && (
-          <div
-            ref={leftRef}
-            data-theme={adaptiveThemeAttr}
-            className={cn(
-              'monolith-shape pointer-events-auto inline-flex min-w-0 max-w-full items-center text-[var(--ink-primary)]',
-              'transition-[background-color,border-color,box-shadow] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
-              surfaceClasses,
-            )}
-            style={
-              {
-                '--r': `${leftRadius.toFixed(2)}px`,
-                minHeight: `${shellOuterHeight}px`,
-                padding: `${shellPad}px`,
-              } as CSSProperties
-            }
-          >
+        {hasLeftIsland && (() => {
+          const leftInner = (
             <ConcentricProvider
               outerShortSide={leftShortSide}
               accumulatedPadding={shellPad}
@@ -1054,26 +1057,39 @@ export function FloatingNav({
                 </CollapsibleSlot>
               )}
             </ConcentricProvider>
-          </div>
-        )}
+          );
+          return (
+            <div
+              ref={leftRef}
+              data-theme={adaptiveThemeAttr}
+              data-frosted-stepped-down={isFrostedBar && barSteppedDown ? 'true' : undefined}
+              data-stepped-down={isFrostedBar && barSteppedDown ? 'true' : undefined}
+              className={cn(
+                'monolith-shape pointer-events-auto inline-flex min-w-0 max-w-full items-center text-[var(--ink-primary)]',
+                'transition-[background-color,border-color,box-shadow] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
+                surfaceClasses,
+              )}
+              style={
+                {
+                  '--r': `${leftRadius.toFixed(2)}px`,
+                  minHeight: `${shellOuterHeight}px`,
+                  padding: `${shellPad}px`,
+                } as CSSProperties
+              }
+            >
+              {isFrostedBar ? (
+                <FrostedOverlayScope steppedDown={barSteppedDown}>
+                  {leftInner}
+                </FrostedOverlayScope>
+              ) : (
+                leftInner
+              )}
+            </div>
+          );
+        })()}
 
-        {hasRightIsland && (
-          <div
-            ref={rightRef}
-            data-theme={adaptiveThemeAttr}
-            className={cn(
-              'monolith-shape pointer-events-auto inline-flex max-w-full items-center text-[var(--ink-primary)]',
-              'transition-[background-color,border-color,box-shadow] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
-              surfaceClasses,
-            )}
-            style={
-              {
-                '--r': `${rightRadius.toFixed(2)}px`,
-                minHeight: `${shellOuterHeight}px`,
-                padding: `${shellPad}px`,
-              } as CSSProperties
-            }
-          >
+        {hasRightIsland && (() => {
+          const rightInner = (
             <ConcentricProvider
               outerShortSide={rightShortSide}
               accumulatedPadding={shellPad}
@@ -1166,8 +1182,36 @@ export function FloatingNav({
                 </div>
               )}
             </ConcentricProvider>
-          </div>
-        )}
+          );
+          return (
+            <div
+              ref={rightRef}
+              data-theme={adaptiveThemeAttr}
+              data-frosted-stepped-down={isFrostedBar && barSteppedDown ? 'true' : undefined}
+              data-stepped-down={isFrostedBar && barSteppedDown ? 'true' : undefined}
+              className={cn(
+                'monolith-shape pointer-events-auto inline-flex max-w-full items-center text-[var(--ink-primary)]',
+                'transition-[background-color,border-color,box-shadow] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
+                surfaceClasses,
+              )}
+              style={
+                {
+                  '--r': `${rightRadius.toFixed(2)}px`,
+                  minHeight: `${shellOuterHeight}px`,
+                  padding: `${shellPad}px`,
+                } as CSSProperties
+              }
+            >
+              {isFrostedBar ? (
+                <FrostedOverlayScope steppedDown={barSteppedDown}>
+                  {rightInner}
+                </FrostedOverlayScope>
+              ) : (
+                rightInner
+              )}
+            </div>
+          );
+        })()}
       </RootTag>
 
       {fullscreenOverlay}

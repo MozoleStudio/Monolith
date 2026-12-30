@@ -25,12 +25,14 @@ export interface MonolithContextValue {
   density: Density;
   theme: ThemePolarity;
   radialScrim: boolean;
+  reducedTransparency: boolean;
 }
 
 const MonolithContext = createContext<MonolithContextValue>({
   density: 'editorial',
   theme: 'dark',
   radialScrim: true,
+  reducedTransparency: false,
 });
 
 const MonolithNestedContext = createContext<boolean>(false);
@@ -175,6 +177,12 @@ export interface MonolithProviderProps {
    * Nested providers inherit the parent setting when omitted.
    */
   radialScrim?: boolean;
+  /**
+   * Collapses Clear and Frosted optical glass to opaque surfaces programmatically.
+   * Provides an explicit accessibility fallback on browsers lacking `prefers-reduced-transparency`
+   * support (such as Firefox). Nested providers inherit the parent setting when omitted.
+   */
+  reducedTransparency?: boolean;
   children: ReactNode;
 }
 
@@ -205,6 +213,7 @@ export function MonolithProvider({
   includeGlassFilter = true,
   scrollbars = 'monolith',
   radialScrim,
+  reducedTransparency,
   children,
 }: MonolithProviderProps) {
   const isNested = useContext(MonolithNestedContext);
@@ -216,6 +225,8 @@ export function MonolithProvider({
   const hasExternalRtl = isNested ? Boolean(parentScope.externalRtl) : parentDirection === 'rtl';
   const resolvedRootDirection: 'ltr' | 'rtl' = hasExternalRtl ? 'rtl' : docDirection;
   const effectiveRadialScrim = radialScrim ?? (isNested ? parentContext.radialScrim : true);
+  const effectiveReducedTransparency =
+    reducedTransparency ?? (isNested ? parentContext.reducedTransparency : false);
   const [ownFrostedStore] = useState<FrostedOrdersStore | null>(() =>
     isNested ? null : createFrostedOrdersStore(),
   );
@@ -226,8 +237,13 @@ export function MonolithProvider({
     : (ownFrostedStore ?? NOOP_FROSTED_STORE);
 
   const value = useMemo<MonolithContextValue>(
-    () => ({ density, theme, radialScrim: effectiveRadialScrim }),
-    [density, theme, effectiveRadialScrim],
+    () => ({
+      density,
+      theme,
+      radialScrim: effectiveRadialScrim,
+      reducedTransparency: effectiveReducedTransparency,
+    }),
+    [density, theme, effectiveRadialScrim, effectiveReducedTransparency],
   );
 
   const [prefersContrastMore, setPrefersContrastMore] = useState(false);
@@ -327,6 +343,11 @@ export function MonolithProvider({
     root.setAttribute('data-theme', theme);
     root.setAttribute('data-density', density);
     root.setAttribute('data-scrollbars', scrollbars);
+    if (effectiveReducedTransparency) {
+      root.setAttribute('data-reduced-transparency', 'true');
+    } else {
+      root.removeAttribute('data-reduced-transparency');
+    }
     if (syncedCssVars) {
       for (const [key, val] of Object.entries(syncedCssVars)) {
         root.style.setProperty(key, val);
@@ -334,13 +355,14 @@ export function MonolithProvider({
     }
     return () => {
       delete root.dataset.scrollbars;
+      root.removeAttribute('data-reduced-transparency');
       if (syncedCssVars) {
         for (const key of Object.keys(syncedCssVars)) {
           root.style.removeProperty(key);
         }
       }
     };
-  }, [isNested, theme, density, scrollbars, syncedCssVars]);
+  }, [isNested, theme, density, scrollbars, effectiveReducedTransparency, syncedCssVars]);
 
   const providerContent = (
     <MonolithNestedContext.Provider value={true}>
@@ -352,6 +374,7 @@ export function MonolithProvider({
             <div
               data-theme={theme}
               data-density={density}
+              data-reduced-transparency={effectiveReducedTransparency ? 'true' : undefined}
               className="font-[family-name:var(--font-sans)]"
               style={{
                 display: 'contents',
@@ -457,7 +480,7 @@ export interface MonolithPortalScopeProps {
  * portaled DOM subtrees mounted under `document.body`.
  */
 export function MonolithPortalScope({ dir, children }: MonolithPortalScopeProps) {
-  const { theme, density } = useMonolith();
+  const { theme, density, reducedTransparency } = useMonolith();
   const { cssVars, rootDirection: providerRootDir, externalRtl } = useContext(MonolithScopeContext);
   // Reuse the caller's existing direction resolution (`useLocalDirection`):
   // a concrete `dir` here already encodes a local subtree override (incl.
@@ -490,6 +513,7 @@ export function MonolithPortalScope({ dir, children }: MonolithPortalScopeProps)
       data-slot="monolith-portal-scope"
       data-theme={theme}
       data-density={density}
+      data-reduced-transparency={reducedTransparency ? 'true' : undefined}
       dir={stampedDirection}
       className="font-[family-name:var(--font-sans)]"
       style={{
@@ -524,10 +548,10 @@ export function DensityScope({
   wrapper = true,
   children,
 }: DensityScopeProps) {
-  const { theme, radialScrim } = useMonolith();
+  const { theme, radialScrim, reducedTransparency } = useMonolith();
   const value = useMemo<MonolithContextValue>(
-    () => ({ density, theme, radialScrim }),
-    [density, theme, radialScrim],
+    () => ({ density, theme, radialScrim, reducedTransparency }),
+    [density, theme, radialScrim, reducedTransparency],
   );
 
   return (

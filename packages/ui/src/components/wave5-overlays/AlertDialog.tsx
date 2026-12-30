@@ -437,13 +437,17 @@ export function AlertDialogCancel({ className, style, render, ...props }: AlertD
   return (
     <BaseAlertDialog.Close
       data-slot="alert-dialog-cancel"
-      style={mergeRadiusStyle(radius, style, { height: `${height}px`, ...interiorPaddingStyle(radius) })}
+      style={mergeRadiusStyle(radius, style, {
+        '--ctrl-min-h': `${height}px`,
+        ...interiorPaddingStyle(radius),
+      } as CSSProperties)}
       className={mergeClassNameProp(
         cn(
           'monolith-shape monolith-focusable inline-flex cursor-pointer items-center justify-center font-medium',
-          'bg-[var(--surface-3)] text-[var(--ink-primary)] border border-[var(--border-subtle)]',
-          'enabled:hover:bg-[var(--surface-3-hover)] enabled:active:bg-[var(--surface-3-active)] hover:border-[var(--border-strong)]',
-          'transition-colors duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
+          'min-h-[var(--ctrl-min-h)] pointer-coarse:min-h-[var(--touch-min)]',
+          'bg-[var(--surface-3)] text-[var(--ink-primary)] border border-[var(--border-strong)]',
+          'enabled:hover:bg-[var(--surface-3-hover)] enabled:active:bg-[var(--surface-3-active)] hover:border-[var(--border-hover)]',
+          'transition-colors duration-[var(--dur-micro)] ease-[var(--ease-n3)] active:duration-0',
           'disabled:opacity-[var(--disabled-opacity)] disabled:cursor-not-allowed disabled:shadow-none',
           controlType[density].primary,
         ),
@@ -488,11 +492,15 @@ export function AlertDialogAction({
       // The variant is the contract the focus picker reads: a destructive action must never be
       // the safe entry point, so it has to be identifiable in the DOM like a Button.
       data-variant={variant}
-      style={mergeRadiusStyle(radius, style, { height: `${height}px`, ...interiorPaddingStyle(radius) })}
+      style={mergeRadiusStyle(radius, style, {
+        '--ctrl-min-h': `${height}px`,
+        ...interiorPaddingStyle(radius),
+      } as CSSProperties)}
       className={mergeClassNameProp(
         cn(
           'monolith-shape monolith-focusable inline-flex cursor-pointer items-center justify-center font-medium shadow-[var(--shadow-1)]',
-          'transition-colors duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
+          'min-h-[var(--ctrl-min-h)] pointer-coarse:min-h-[var(--touch-min)]',
+          'transition-colors duration-[var(--dur-micro)] ease-[var(--ease-n3)] active:duration-0',
           'disabled:opacity-[var(--disabled-opacity)] disabled:cursor-not-allowed disabled:shadow-none',
           variant === 'destructive'
             ? 'bg-[var(--status-danger)] text-[var(--on-danger)] enabled:hover:bg-[var(--danger-hover)] enabled:active:bg-[var(--danger-active)]'

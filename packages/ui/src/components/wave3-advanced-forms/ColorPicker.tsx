@@ -138,7 +138,7 @@ function ChannelSlider({
               'monolith-shape block cursor-pointer bg-[var(--ink-primary)]',
               'border-2 border-[var(--surface-1)] shadow-[var(--shadow-1)]',
               'transition-[transform,scale] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
-              'hover:scale-110 active:scale-95',
+              'hover:scale-110 active:scale-95 motion-reduce:hover:scale-100 motion-reduce:active:scale-100',
               'has-[:focus-visible]:outline has-[:focus-visible]:outline-[length:var(--focus-ring-width)] has-[:focus-visible]:outline-offset-[var(--focus-ring-offset)] has-[:focus-visible]:outline-[var(--accent-focus)]',
             )}
           />
@@ -551,7 +551,7 @@ export function ColorPicker({
                         'border',
                         isHexInvalid
                           ? 'border-[var(--status-danger-border)] focus:border-[var(--status-danger-border)] [transition:none]'
-                          : 'border-[var(--border-subtle)] focus:border-[var(--accent-focus)]',
+                          : 'border-[var(--border-strong)] enabled:hover:border-[var(--border-hover)] focus:border-[var(--accent-focus)]',
                       )}
                     />
                   );
@@ -659,9 +659,11 @@ export function ColorPicker({
                   className={withHitArea(
                     'monolith-shape monolith-focusable inline-flex items-center justify-center',
                     'size-[var(--swatch-s)] pointer-coarse:size-[var(--touch-min)]',
-                    'border transition-[transform,scale] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
-                    'hover:scale-110',
-                    selected ? 'border-2 border-[var(--ink-primary)]' : 'border-[var(--border-subtle)]',
+                    'border transition-[transform,scale,border-color] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
+                    'hover:scale-110 motion-reduce:hover:scale-100',
+                    selected
+                      ? 'border-2 border-[var(--ink-primary)]'
+                      : 'border-[var(--border-strong)] enabled:hover:border-[var(--border-hover)]',
                   )}
                 >
                   {selected ? (

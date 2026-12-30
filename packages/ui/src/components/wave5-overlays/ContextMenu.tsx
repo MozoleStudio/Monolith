@@ -239,7 +239,7 @@ export function ContextMenuItem({
       className={mergeClassNameProp(
         cn(
           CONTEXT_ITEM_BASE,
-          'min-h-[var(--ctrl-row)]',
+          'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
           controlType[density].primary,
           destructive
             ? 'text-[var(--status-danger-ink)] data-[highlighted]:text-[var(--status-danger-ink)]'
@@ -281,7 +281,7 @@ export function ContextMenuCheckboxItem({
         cn(
           CONTEXT_ITEM_BASE,
           'text-[var(--ink-secondary)]',
-          'min-h-[var(--ctrl-row)]',
+          'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
           controlType[density].primary,
         ),
         className,
@@ -322,7 +322,7 @@ export function ContextMenuRadioItem({
         cn(
           CONTEXT_ITEM_BASE,
           'text-[var(--ink-secondary)]',
-          'min-h-[var(--ctrl-row)]',
+          'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
           controlType[density].primary,
         ),
         className,
@@ -373,7 +373,7 @@ export function ContextMenuSubTrigger({
         cn(
           CONTEXT_ITEM_BASE,
           'text-[var(--ink-secondary)]',
-          'min-h-[var(--ctrl-row)]',
+          'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
           controlType[density].primary,
         ),
         className,

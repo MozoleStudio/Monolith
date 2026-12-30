@@ -116,16 +116,13 @@ export function AccordionTrigger({ children, className, style, ...rest }: Accord
       <BaseAccordion.Trigger
         {...rest}
         className={withHitArea(
-          'monolith-shape monolith-focusable-inset flex w-full cursor-pointer items-center justify-between gap-[var(--space-sibling)] text-start font-medium text-[var(--ink-primary)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--surface-3)]/75 disabled:cursor-not-allowed disabled:opacity-[var(--disabled-opacity)] leading-none pointer-coarse:min-h-[var(--touch-min)]',
+          'monolith-shape monolith-focusable-inset flex w-full cursor-pointer items-center justify-between gap-[var(--space-sibling)] text-start font-medium text-[var(--ink-primary)] transition-[border-radius,background-color,border-color,color] duration-[var(--dur-micro)] [transition-duration:var(--dur-md),var(--dur-micro),var(--dur-micro),var(--dur-micro)] ease-[var(--ease-n3)] active:duration-0 active:[transition-duration:0ms] hover:bg-[var(--surface-3)]/75 disabled:cursor-not-allowed disabled:opacity-[var(--disabled-opacity)] leading-none pointer-coarse:min-h-[var(--touch-min)]',
           controlType[density].primary,
           className,
         )}
         style={
           {
             '--r': `${triggerR.toFixed(2)}px`,
-            transitionProperty: 'border-radius, background-color, border-color, color',
-            transitionDuration: 'var(--dur-md), var(--dur-micro), var(--dur-micro), var(--dur-micro)',
-            transitionTimingFunction: 'var(--ease-n3)',
             ...interiorPaddingStyleXY(insetRadius),
             ...style,
           } as CSSProperties

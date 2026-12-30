@@ -61,6 +61,25 @@ const LAYOUT_INTENSITY_FACTOR: Record<LayoutIntensity, number> = {
   roomy: 1.25,
 };
 
+const COMPACT_PRECEDING_LEVEL: Partial<Record<LayoutLevel, string>> = {
+  2: 'var(--space-micro)',
+  3: 'var(--space-sibling)',
+  4: 'var(--space-block)',
+};
+
+const STEP_TO_LEVEL: Record<LayoutStepName, LayoutLevel> = {
+  hairline: 1,
+  inline: 1,
+  micro: 1,
+  tight: 2,
+  snug: 2,
+  sibling: 2,
+  loose: 3,
+  block: 3,
+  gutter: 4,
+  section: 4,
+};
+
 export function resolveLayoutSpacingCss(options: {
   step?: LayoutStepName;
   level?: LayoutLevel;
@@ -73,9 +92,10 @@ export function resolveLayoutSpacingCss(options: {
     : LAYOUT_LEVEL_TOKENS[level ?? fallbackLevel];
   const factor = LAYOUT_INTENSITY_FACTOR[intensity];
   const scaled = factor === 1 ? baseToken : `calc(${baseToken} * ${factor})`;
-  const major = step ? step === 'gutter' || step === 'section' : (level ?? fallbackLevel) === 4;
-  return intensity === 'compact' && major
-    ? `max(calc(var(--space-block) + var(--space-hairline)), ${scaled})`
+  const resolvedLevel = step ? STEP_TO_LEVEL[step] : (level ?? fallbackLevel);
+  const floorToken = COMPACT_PRECEDING_LEVEL[resolvedLevel];
+  return intensity === 'compact' && floorToken
+    ? `max(calc(${floorToken} + var(--space-hairline)), ${scaled})`
     : scaled;
 }
 

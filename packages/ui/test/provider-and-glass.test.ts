@@ -76,6 +76,23 @@ describe('MonolithProvider runtime & SSR contracts', () => {
     );
     assert.ok(lightHtml.includes(`--accent-focus:${expected.lightFocus}`));
   });
+
+  it('propagates reducedTransparency opt-in via data-reduced-transparency for browsers without native query support', () => {
+    const defaultHtml = renderToStaticMarkup(
+      el(MonolithProvider, { theme: 'dark' }, React.createElement('div', null, 'glass')),
+    );
+    assert.ok(!defaultHtml.includes('data-reduced-transparency="true"'));
+
+    const optInHtml = renderToStaticMarkup(
+      el(
+        MonolithProvider,
+        { theme: 'dark', reducedTransparency: true },
+        el(MonolithProvider, { density: 'dense' }, React.createElement('span', null, 'nested')),
+      ),
+    );
+    const matches = optInHtml.match(/data-reduced-transparency="true"/g) ?? [];
+    assert.equal(matches.length, 2, 'Expected root and nested providers to inherit reducedTransparency');
+  });
 });
 
 describe('ConcentricProvider, ConcentricReset, and standalone isolation', () => {

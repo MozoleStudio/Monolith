@@ -384,7 +384,7 @@ export function Pagination({
               onClick={() => selectPage(1)}
               className={cn(
                 buttonBase,
-                'border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--ink-secondary)] enabled:hover:bg-[var(--surface-3)] enabled:hover:text-[var(--ink-primary)]',
+                'border border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--ink-secondary)] enabled:hover:border-[var(--border-hover)] enabled:hover:bg-[var(--surface-3)] enabled:hover:text-[var(--ink-primary)]',
               )}
               style={buttonStyle}
             >
@@ -401,7 +401,7 @@ export function Pagination({
             onClick={() => selectPage(currentPage - 1)}
             className={cn(
               buttonBase,
-              'border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--ink-secondary)] enabled:hover:bg-[var(--surface-3)] enabled:hover:text-[var(--ink-primary)]',
+              'border border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--ink-secondary)] enabled:hover:border-[var(--border-hover)] enabled:hover:bg-[var(--surface-3)] enabled:hover:text-[var(--ink-primary)]',
             )}
             style={buttonStyle}
           >
@@ -477,7 +477,7 @@ export function Pagination({
             onClick={() => selectPage(currentPage + 1)}
             className={cn(
               buttonBase,
-              'border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--ink-secondary)] enabled:hover:bg-[var(--surface-3)] enabled:hover:text-[var(--ink-primary)]',
+              'border border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--ink-secondary)] enabled:hover:border-[var(--border-hover)] enabled:hover:bg-[var(--surface-3)] enabled:hover:text-[var(--ink-primary)]',
             )}
             style={buttonStyle}
           >
@@ -494,7 +494,7 @@ export function Pagination({
               onClick={() => selectPage(safeTotal)}
               className={cn(
                 buttonBase,
-                'border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--ink-secondary)] enabled:hover:bg-[var(--surface-3)] enabled:hover:text-[var(--ink-primary)]',
+                'border border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--ink-secondary)] enabled:hover:border-[var(--border-hover)] enabled:hover:bg-[var(--surface-3)] enabled:hover:text-[var(--ink-primary)]',
               )}
               style={buttonStyle}
             >

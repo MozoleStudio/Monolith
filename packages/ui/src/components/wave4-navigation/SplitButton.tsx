@@ -148,7 +148,7 @@ function SplitButtonPopupShell({
                 className={cn(
                   'monolith-shape monolith-focus-directional flex cursor-default items-center justify-between gap-[var(--space-sibling)] outline-none select-none',
                   'transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
-                  'min-h-[var(--ctrl-row)]',
+                  'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
                   controlType[density].primary,
                   item.destructive
                     ? 'text-[var(--status-danger-ink)]'
@@ -214,7 +214,7 @@ export function SplitButton({
     accent:
       'bg-[var(--accent)] text-[var(--on-accent)] border-transparent shadow-[var(--shadow-1)]',
     surface:
-      'bg-[var(--surface-2)] text-[var(--ink-primary)] border-[var(--border-subtle)] shadow-[var(--shadow-1)]',
+      'bg-[var(--surface-2)] text-[var(--ink-primary)] border-[var(--border-strong)] shadow-[var(--shadow-1)]',
     outline:
       'bg-transparent text-[var(--ink-primary)] border-[var(--border-strong)]',
   };
@@ -262,8 +262,9 @@ export function SplitButton({
       className={cn(
         'monolith-shape inline-flex items-stretch border',
         'h-[var(--sb-h)] pointer-coarse:h-[max(var(--sb-h),calc(var(--touch-min)_+_2px))]',
-        'transition-[box-shadow,opacity] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
+        'transition-[border-color,box-shadow,opacity] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
         variantClasses[variant],
+        !disabled && variant !== 'accent' && 'hover:border-[var(--border-hover)]',
         disabled && 'cursor-not-allowed opacity-[var(--disabled-opacity,0.35)] shadow-none',
         className,
       )}

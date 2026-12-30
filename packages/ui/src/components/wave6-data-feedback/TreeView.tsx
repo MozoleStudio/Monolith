@@ -270,8 +270,7 @@ const TreeRowItem = memo(function TreeRowItem({
         } as CSSProperties
       }
       className={cn(
-        'monolith-tree-row monolith-shape monolith-focus-directional mt-[var(--space-hairline)] flex select-none items-center gap-[var(--space-micro)] overflow-hidden pe-[var(--space-sibling)] outline-none first-of-type:mt-0 pointer-coarse:min-h-[var(--touch-min)] data-[collapsed]:mt-0 data-[collapsed]:min-h-0 data-[collapsed]:h-0 data-[collapsed]:opacity-0',
-        'h-[var(--ctrl-row)] leading-tight',
+        'monolith-tree-row monolith-shape monolith-focus-directional mt-[var(--space-hairline)] flex select-none items-center gap-[var(--space-micro)] overflow-hidden pe-[var(--space-sibling)] outline-none first-of-type:mt-0 h-[max(var(--ctrl-row),calc(1.25em+var(--space-hairline)*2))] leading-tight pointer-coarse:min-h-[var(--touch-min)] data-[collapsed]:mt-0 data-[collapsed]:min-h-0 data-[collapsed]:h-0 data-[collapsed]:opacity-0',
         isDense ? controlType.dense.primary : controlType.editorial.primary,
         isSelected
           ? 'text-[var(--ink-primary)] font-medium'

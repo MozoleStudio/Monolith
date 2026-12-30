@@ -3,7 +3,9 @@ import { isTightShellPadding } from '@mozole/monolith-core';
 import {
   ConcentricProvider,
   ConcentricReset,
+  FlushClipProvider,
   FrostedOverlayScope,
+  useFlushClip,
   useFrostedAncestorSurface,
   useMeasuredRadius,
   useMonolith,
@@ -44,6 +46,60 @@ export interface GlassSurfaceProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
 }
 
+function wrapGlassSurfaceContent({
+  children,
+  inFlushClip,
+  isFlush,
+  isTightShell,
+  resolvedPadding,
+  resolvedShortSide,
+  flushRadius,
+}: {
+  children: ReactNode;
+  inFlushClip: boolean;
+  isFlush: boolean;
+  isTightShell: boolean;
+  resolvedPadding: number;
+  resolvedShortSide: number;
+  flushRadius: number;
+}): ReactNode {
+  let content: ReactNode;
+  if (isFlush && !inFlushClip) {
+    // Clip full-bleed content inside an inner wrapper (R_inner = max(0, R - b)) so outward
+    // focus rings and elevation shadows on the outer glass shell remain unclipped.
+    content = (
+      <div
+        data-slot="glass-surface-flush-clip"
+        className="monolith-shape flex min-h-0 flex-1 flex-col overflow-hidden"
+        style={{ '--r': `${flushRadius.toFixed(2)}px` } as MonolithCSSProperties}
+      >
+        <FlushClipProvider value>
+          <ConcentricReset>{children}</ConcentricReset>
+        </FlushClipProvider>
+      </div>
+    );
+  } else if (!inFlushClip && isTightShell) {
+    content = (
+      <ConcentricProvider
+        outerShortSide={resolvedShortSide}
+        accumulatedPadding={resolvedPadding}
+        borderWidth={1}
+      >
+        {children}
+      </ConcentricProvider>
+    );
+  } else if (resolvedPadding > 0) {
+    content = <ConcentricReset>{children}</ConcentricReset>;
+  } else {
+    content = children;
+  }
+
+  if (inFlushClip && !isFlush) {
+    content = <FlushClipProvider value={false}>{content}</FlushClipProvider>;
+  }
+  return content;
+}
+
 export function GlassSurface({
   shortSide,
   variant = 'frosted',
@@ -57,6 +113,7 @@ export function GlassSurface({
   ...rest
 }: GlassSurfaceProps) {
   const { density } = useMonolith();
+  const inFlushClip = useFlushClip();
   const { isSteppedDown, surfaceClass } = useFrostedAncestorSurface();
   const fallbackShortSide = shortSide ?? (density === 'editorial' ? 64 : 48);
   const {
@@ -66,8 +123,10 @@ export function GlassSurface({
   } = useMeasuredRadius<HTMLDivElement>(ref ?? null, fallbackShortSide);
 
   const resolvedPadding = resolveCardPadding(padding, radius);
-
+  const isFlush = resolvedPadding <= 0;
+  const flushRadius = Math.max(0, radius - 1);
   const isTightShell = isTightShellPadding(resolvedPadding, radius, 1);
+  const materialClass = !isSteppedDown && variant === 'clear' ? 'glass-meniscus' : surfaceClass;
 
   const mergedStyle: MonolithCSSProperties = {
     '--r': `${radius.toFixed(2)}px`,
@@ -79,19 +138,15 @@ export function GlassSurface({
     ...style,
   };
 
-  const innerContent = isTightShell ? (
-    <ConcentricProvider
-      outerShortSide={resolvedShortSide}
-      accumulatedPadding={resolvedPadding}
-      borderWidth={1}
-    >
-      {children}
-    </ConcentricProvider>
-  ) : resolvedPadding > 0 ? (
-    <ConcentricReset>{children}</ConcentricReset>
-  ) : (
-    children
-  );
+  const innerContent = wrapGlassSurfaceContent({
+    children,
+    inFlushClip,
+    isFlush,
+    isTightShell,
+    resolvedPadding,
+    resolvedShortSide,
+    flushRadius,
+  });
 
   return (
     <div
@@ -102,7 +157,8 @@ export function GlassSurface({
       data-frosted-stepped-down={isSteppedDown ? 'true' : undefined}
       data-stepped-down={isSteppedDown ? 'true' : undefined}
       className={cn(
-        isSteppedDown ? surfaceClass : variant === 'clear' ? 'glass-meniscus' : surfaceClass,
+        materialClass,
+        isFlush && !inFlushClip && 'flex flex-col',
         'monolith-shape text-[var(--ink-primary)]',
         zLayer && Z_LAYER_CLASSES[zLayer],
         className,
@@ -110,6 +166,8 @@ export function GlassSurface({
       style={mergedStyle}
       {...rest}
     >
+      {/* Both frosted and clear GlassSurface carry live backdrop-filter refraction/blur, so physically
+          nested glass children always step down to opaque Surface 3 to prevent double optical refraction. */}
       <FrostedOverlayScope steppedDown={isSteppedDown}>
         {innerContent}
       </FrostedOverlayScope>

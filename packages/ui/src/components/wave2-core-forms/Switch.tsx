@@ -1,4 +1,4 @@
-import { cornerRadius } from '@mozole/monolith-core';
+import { cornerRadius, innerCornerRadius } from '@mozole/monolith-core';
 import type { ReactNode } from 'react';
 import { Switch as BaseSwitch } from '@base-ui/react/switch';
 import type { SwitchRootProps as BaseSwitchRootProps } from '@base-ui/react/switch';
@@ -36,7 +36,7 @@ export function Switch({
   const innerPad = Math.max(1, totalInset - 1);
   const travel = trackWidth - thumbSize - totalInset * 2;
   const trackRadius = cornerRadius(trackHeight, 0, density);
-  const thumbRadius = cornerRadius(trackHeight, totalInset, density);
+  const thumbRadius = innerCornerRadius(trackHeight, innerPad, density, 1);
 
   const hasLabel = Boolean(label || description);
 
@@ -64,7 +64,7 @@ export function Switch({
           : 'border-[var(--border-strong)] data-[checked]:bg-[var(--accent)] data-[checked]:border-[var(--accent)] data-[checked]:enabled:hover:bg-[var(--accent-hover)] data-[invalid]:border-[var(--status-danger-border)] data-[invalid]:[transition:none] aria-[invalid=true]:border-[var(--status-danger-border)] aria-[invalid=true]:[transition:none]',
         isInvalid && 'data-[checked]:bg-[var(--accent)] data-[checked]:enabled:hover:bg-[var(--accent-hover)]',
         'forced-colors:border-[ButtonText] forced-colors:data-[checked]:bg-[Highlight] forced-colors:data-[checked]:border-[Highlight]',
-        'transition-colors duration-[var(--dur-sm)] [transition-timing-function:var(--ease-c2)]',
+        'transition-colors duration-[var(--dur-sm)] [transition-timing-function:var(--ease-c2)] active:duration-0',
         !hasLabel && 'data-[disabled]:opacity-[var(--disabled-opacity)]',
         'data-[disabled]:cursor-not-allowed',
         'cursor-pointer',

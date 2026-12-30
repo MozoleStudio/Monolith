@@ -1,5 +1,6 @@
 import { useId, useMemo } from 'react';
 import type { CSSProperties, ReactNode, Ref } from 'react';
+import { MIN_LABEL_PX } from '@mozole/monolith-core';
 import { useMonolith } from '../../context/MonolithProvider.tsx';
 import { ChartShell } from '../chart-shell.tsx';
 import type { ChartShellLabels } from '../chart-shell.tsx';
@@ -92,7 +93,8 @@ export function BarChart({
 }: BarChartProps) {
   const { density } = useMonolith();
   const isDense = density === 'dense';
-  const tickFontSize = isDense ? 11 : 12;
+  const tickFontSize = MIN_LABEL_PX;
+  const tickFontSizeCss = `calc(${MIN_LABEL_PX} * var(--type-unit, 1px))`;
   const patternUid = useId().replaceAll(':', '');
 
   const resolvedSeries = useMemo<readonly ChartSeries[]>(() => {
@@ -482,7 +484,7 @@ export function BarChart({
                   dominantBaseline="middle"
                   fill="var(--ink-secondary)"
                   fontSize={tickFontSize}
-                  style={{ fontVariantNumeric: 'tabular-nums' }}
+                  style={{ fontSize: tickFontSizeCss, fontVariantNumeric: 'tabular-nums' }}
                 >
                   {formatChartValue(tick, valueFormatter)}
                 </text>
@@ -536,7 +538,7 @@ export function BarChart({
                             textAnchor="middle"
                             fill="var(--ink-secondary)"
                             fontSize={tickFontSize}
-                            style={{ fontVariantNumeric: 'tabular-nums' }}
+                            style={{ fontSize: tickFontSizeCss, fontVariantNumeric: 'tabular-nums' }}
                           >
                             {valueLabel.text}
                           </text>
@@ -556,6 +558,7 @@ export function BarChart({
                 textAnchor={tick.textAnchor}
                 fill="var(--ink-secondary)"
                 fontSize={tickFontSize}
+                style={{ fontSize: tickFontSizeCss }}
               >
                 {tick.displayLabel}
                 {tick.truncated && <title>{tick.fullLabel}</title>}
@@ -602,6 +605,7 @@ export function BarChart({
                         fill="var(--ink-primary)"
                         fontSize={tickFontSize}
                         fontWeight={500}
+                        style={{ fontSize: tickFontSizeCss }}
                       >
                         {lineText}
                       </text>

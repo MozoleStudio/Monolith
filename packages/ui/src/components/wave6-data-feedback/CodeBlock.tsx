@@ -179,7 +179,7 @@ export function CodeBlock({
               onClick={handleCopy}
               aria-label={copied ? 'Copied to clipboard' : 'Copy code'}
               className={withHitArea(
-                'monolith-shape monolith-focusable-inset inline-flex items-center gap-[var(--space-micro)] border border-[var(--border-subtle)] bg-[var(--surface-1)] leading-none text-[var(--ink-secondary)] transition-colors duration-[var(--dur-micro)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] pointer-coarse:min-h-[var(--touch-min)]',
+                'monolith-shape monolith-focusable-inset inline-flex items-center gap-[var(--space-micro)] border border-[var(--border-strong)] bg-[var(--surface-1)] leading-none text-[var(--ink-secondary)] transition-colors duration-[var(--dur-micro)] active:duration-0 hover:border-[var(--border-hover)] hover:text-[var(--ink-primary)] pointer-coarse:min-h-[var(--touch-min)]',
                 controlType[density].secondary,
               )}
               style={

@@ -242,7 +242,8 @@ describe('Visual Craft & Polish — 7 Systemic Library Fixes', () => {
       await page.goto(baseUrl, { waitUntil: 'load' });
       await page.waitForSelector('#craft-select-trigger');
 
-      // 1. Descender-safe line-height (>= 1.2x fontSize) on truncated controls
+      // 1. Descender-safe clearance on truncated controls (line-height >= 1.2x, or Badge lineHeight = 1.0
+      //    with explicit vertical padding inside the truncated span so descenders never clip).
       const lineRatios = await page.evaluate(() => {
         const measure = (el: HTMLElement) => {
           const cs = getComputedStyle(el);
@@ -257,17 +258,25 @@ describe('Visual Craft & Polish — 7 Systemic Library Fixes', () => {
         const selTrigger = document.getElementById('craft-select-trigger')!;
         const selValSpan = selTrigger.querySelector<HTMLElement>('.truncate') ?? selTrigger;
         const badge = document.getElementById('craft-badge')!;
+        const badgeSpan = badge.querySelector<HTMLElement>('.truncate') ?? badge;
+        const badgeSpanCs = getComputedStyle(badgeSpan);
         const msChip = document.querySelector<HTMLElement>('#ms-host [data-slot="multi-select-chip"]')!;
         const tpTrigger = document.querySelector<HTMLElement>('#tp-host button[aria-haspopup]')!;
         return {
-          selectTrigger: measure(selValSpan),
-          badge: measure(badge),
-          multiSelectChip: measure(msChip),
-          timePicker: measure(tpTrigger),
+          controls: {
+            selectTrigger: measure(selValSpan),
+            multiSelectChip: measure(msChip),
+            timePicker: measure(tpTrigger),
+          },
+          badge: {
+            ...measure(badge),
+            spanPadY: parseFloat(badgeSpanCs.paddingTop) + parseFloat(badgeSpanCs.paddingBottom),
+            clipped: badgeSpan.scrollHeight > badgeSpan.clientHeight + 1,
+          },
         };
       });
 
-      for (const [name, m] of Object.entries(lineRatios)) {
+      for (const [name, m] of Object.entries(lineRatios.controls)) {
         assert.ok(
           Number.isFinite(m.ratio),
           `${name} must declare an explicit numeric line-height (got lineHeight="${m.lineHeight}", fontSize="${m.fontSize}")`,
@@ -277,6 +286,15 @@ describe('Visual Craft & Polish — 7 Systemic Library Fixes', () => {
           `${name} lineHeight/fontSize=${m.ratio.toFixed(2)} (${m.lineHeight}/${m.fontSize}) < 1.2 risks clipping descenders (g, y, p, Ş)`,
         );
       }
+
+      assert.ok(
+        Math.abs(lineRatios.badge.ratio - 1) <= 0.05,
+        `badge must resolve single-line lineHeight = 1.0 (got ${lineRatios.badge.ratio.toFixed(2)})`,
+      );
+      assert.ok(
+        lineRatios.badge.spanPadY >= 2 && !lineRatios.badge.clipped,
+        `badge truncated span must protect descenders with vertical padding without clipping (padY=${lineRatios.badge.spanPadY}, clipped=${lineRatios.badge.clipped})`,
+      );
 
       // 2. Select opening must not hide document scrollbar or shift trigger position
       const beforeOpen = await page.evaluate(() => {

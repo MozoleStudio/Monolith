@@ -6,7 +6,7 @@ import { mergeAriaIds } from '../../utils/aria.ts';
 import { cn } from '../../utils/cn.ts';
 import { withHitArea } from '../../utils/hit-area.ts';
 import { controlType } from '../../utils/typography.ts';
-import { interiorPaddingStyle } from '../interior-padding.ts';
+import { blockInteriorPadding, interiorPaddingStyle } from '../interior-padding.ts';
 import { useFieldScope } from '../wave2-core-forms/Field.tsx';
 import {
   useMonolith,
@@ -150,12 +150,12 @@ export function FileDropzone({
   const currentFiles = isControlled ? files : internalFiles;
 
   const zoneHeight = isDense ? 112 : 156;
-  const zonePad = isDense ? 12 : 20;
   const rowHeight = isDense
     ? CONTROL_HEIGHTS.dense.lg
     : CONTROL_HEIGHTS.editorial.sm;
   const { measureRef, radius: outerRadius } =
     useMeasuredRadius<HTMLDivElement>(null, zoneHeight, 0);
+  const zonePad = blockInteriorPadding(outerRadius);
   const alertRadius = useConcentricRadius(rowHeight, 0);
 
   const commitFiles = useCallback(
@@ -314,7 +314,7 @@ export function FileDropzone({
           'monolith-shape monolith-focusable flex flex-col items-center justify-center text-center',
           'border border-dashed transition-colors duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
           activeDragging
-            ? 'border-[var(--accent-focus)] bg-[var(--surface-3)]'
+            ? 'border-solid border-[var(--accent-focus)] shadow-[inset_0_0_0_1px_var(--accent-focus)] bg-[color-mix(in_oklab,var(--accent)_12.5%,var(--surface-2))] duration-0'
             : isInvalid
               ? 'border-[var(--status-danger-border)] [transition:none] bg-[var(--surface-2)]'
               : 'border-[var(--border-strong)] bg-[var(--surface-2)] hover:bg-[var(--surface-3)]',

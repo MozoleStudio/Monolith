@@ -590,30 +590,17 @@ export function Combobox({
   );
   const popupPad = concentricShellPadding(popupRadius, itemRadius, 1);
 
-  const paintFrame = useRafSchedule(() => {
-    hasPaintedRef.current = true;
-  });
-  useEffect(() => {
-    if (!isOpen || typeof window === 'undefined') {
-      hasPaintedRef.current = false;
-      return;
-    }
-    paintFrame();
-    return paintFrame.cancel;
-  }, [isOpen, paintFrame]);
-
-  const syncHeight = useCallback(() => {
+  const applyFrameHeight = useCallback((animate: boolean) => {
     const frameEl = sizeFrameRef.current;
     const listEl = listContentRef.current;
     if (!frameEl || !listEl) return;
-    const naturalHeight = Math.ceil(listEl.getBoundingClientRect().height);
+    const naturalHeight = listEl.getBoundingClientRect().height;
     const computedMax = parseFloat(getComputedStyle(frameEl).maxHeight);
     const clamped =
       Number.isFinite(computedMax) && computedMax > 0
         ? Math.min(naturalHeight, computedMax)
         : naturalHeight;
-    if (!didInitHeightRef.current || !hasPaintedRef.current) {
-      didInitHeightRef.current = true;
+    if (!animate) {
       frameEl.style.transition = 'none';
       frameEl.style.height = `${clamped}px`;
       void frameEl.offsetHeight;
@@ -622,6 +609,26 @@ export function Combobox({
     }
     frameEl.style.height = `${clamped}px`;
   }, []);
+
+  const paintFrame = useRafSchedule(() => {
+    didInitHeightRef.current = true;
+    applyFrameHeight(false);
+    hasPaintedRef.current = true;
+  });
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') {
+      didInitHeightRef.current = false;
+      hasPaintedRef.current = false;
+      return;
+    }
+    paintFrame();
+    return paintFrame.cancel;
+  }, [isOpen, paintFrame]);
+
+  const syncHeight = useCallback(() => {
+    if (!didInitHeightRef.current) return;
+    applyFrameHeight(hasPaintedRef.current);
+  }, [applyFrameHeight]);
 
   useIsoLayoutEffect(() => {
     if (!isOpen || typeof window === 'undefined') {
@@ -751,7 +758,7 @@ export function Combobox({
                       'monolith-shape monolith-focusable inline-flex size-4 shrink-0 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer',
                     )}
                   >
-                    <X size={10} aria-hidden="true" />
+                    <X size={12} aria-hidden="true" />
                   </button>
                 )}
               </span>
@@ -925,7 +932,6 @@ export function Combobox({
                     >
                       <ScrollArea
                         flush
-                        reserveGutter={false}
                         viewportTabIndex={-1}
                         cornerInset={Math.max(4, Math.ceil(popupPad))}
                         className="min-h-0 flex-1 w-full"
@@ -1033,11 +1039,12 @@ export function Combobox({
                                     }
                                   }}
                                   style={withRadiusStyle(computedItemRadius, {
-                                    minHeight: `${itemHeight}px`,
+                                    ...(hasDescriptions ? { minHeight: `${itemHeight}px` } : undefined),
                                     ...interiorPaddingStyle(computedItemRadius),
                                   })}
                                   className={cn(
                                     'monolith-shape monolith-focus-directional flex w-full min-w-0 items-center justify-between gap-[var(--space-tight)] select-none',
+                                    'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)]',
                                     'transition-colors duration-[var(--dur-micro)] [transition-timing-function:var(--ease-n3)]',
                                     isHighlighted && 'text-[var(--ink-primary)]',
                                     isSelected && 'font-medium text-[var(--ink-primary)]',

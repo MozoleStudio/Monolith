@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { CSSProperties, Ref } from 'react';
+import { MIN_LABEL_PX } from '@mozole/monolith-core';
 import { useMonolith } from '../context/MonolithProvider.tsx';
 import { ChartMarker, ChartShell } from './chart-shell.tsx';
 import type { ChartShellLabels } from './chart-shell.tsx';
@@ -66,7 +67,8 @@ export function CartesianSeriesChart({
 }: InternalCartesianChartProps) {
   const { density } = useMonolith();
   const isDense = density === 'dense';
-  const tickFontSize = isDense ? 11 : 12;
+  const tickFontSize = MIN_LABEL_PX;
+  const tickFontSizeCss = `calc(${MIN_LABEL_PX} * var(--type-unit, 1px))`;
   const isArea = variant === 'area';
 
   const labels = useMemo(() => normalizeChartLabels(series), [series]);
@@ -280,6 +282,7 @@ export function CartesianSeriesChart({
                 fill="var(--ink-secondary)"
                 fontSize={tickFontSize}
                 fontWeight={500}
+                style={{ fontSize: tickFontSizeCss }}
               >
                 {yLabelLayout.displayLabel}
                 {yLabelLayout.truncated && <title>{yLabel}</title>}
@@ -326,7 +329,7 @@ export function CartesianSeriesChart({
                   dominantBaseline="middle"
                   fill="var(--ink-secondary)"
                   fontSize={tickFontSize}
-                  style={{ fontVariantNumeric: 'tabular-nums' }}
+                  style={{ fontSize: tickFontSizeCss, fontVariantNumeric: 'tabular-nums' }}
                 >
                   {formatChartValue(tick, valueFormatter)}
                 </text>
@@ -341,6 +344,7 @@ export function CartesianSeriesChart({
                 textAnchor={tick.textAnchor}
                 fill="var(--ink-secondary)"
                 fontSize={tickFontSize}
+                style={{ fontSize: tickFontSizeCss }}
               >
                 {tick.displayLabel}
                 {tick.truncated && <title>{tick.fullLabel}</title>}
@@ -441,6 +445,7 @@ export function CartesianSeriesChart({
                         fill={color}
                         fontSize={tickFontSize}
                         fontWeight={500}
+                        style={{ fontSize: tickFontSizeCss }}
                       >
                         {row.text}
                       </text>
@@ -465,6 +470,7 @@ export function CartesianSeriesChart({
                       fill={dl.colorVar}
                       fontSize={tickFontSize}
                       fontWeight={500}
+                      style={{ fontSize: tickFontSizeCss }}
                     >
                       {displayLabel}
                       {truncated && <title>{dl.label}</title>}

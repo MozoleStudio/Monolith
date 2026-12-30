@@ -54,7 +54,7 @@ export function Checkbox({
       )}
       className={cn(
         'monolith-shape monolith-focusable inline-flex shrink-0 items-center justify-center',
-        'border transition-colors duration-[var(--dur-micro)] [transition-timing-function:var(--ease-n3)]',
+        'border transition-colors duration-[var(--dur-micro)] [transition-timing-function:var(--ease-n3)] active:duration-0',
         'bg-[var(--surface-2)] text-[var(--on-accent)] [&:not([data-disabled])]:hover:bg-[var(--surface-2-hover)]',
         isInvalid
           ? 'border-[var(--status-danger-border)] [transition:none]'

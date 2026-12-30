@@ -326,7 +326,7 @@ function ToastItem({
               } as CSSProperties
             }
             className={withHitArea(
-              'monolith-shape monolith-focusable mt-[var(--space-tight)] inline-flex min-h-[var(--toast-action-min-h)] items-center whitespace-nowrap border border-[var(--border-strong)] bg-[var(--surface-3)]/85 font-medium text-[var(--ink-primary)] transition-[background-color,border-color] duration-[var(--dur-micro)] ease-[var(--ease-n3)] hover:border-[var(--border-hover)] hover:bg-[var(--surface-3-hover)] active:bg-[var(--surface-3-active)] pointer-coarse:min-h-[var(--touch-min)]',
+              'monolith-shape monolith-focusable mt-[var(--space-tight)] inline-flex min-h-[var(--toast-action-min-h)] items-center whitespace-nowrap border border-[var(--border-strong)] bg-[var(--surface-3)]/85 font-medium text-[var(--ink-primary)] transition-[background-color,border-color] duration-[var(--dur-micro)] ease-[var(--ease-n3)] active:duration-0 hover:border-[var(--border-hover)] hover:bg-[var(--surface-3-hover)] active:bg-[var(--surface-3-active)] pointer-coarse:min-h-[var(--touch-min)]',
             )}
           />
         )}
@@ -337,7 +337,7 @@ function ToastItem({
         aria-label="Dismiss notification"
         onClick={() => restoreFocusAfterDismiss(toastRootRef.current)}
         className={withHitArea(
-          'monolith-shape monolith-focusable shrink-0 cursor-pointer text-[var(--ink-muted)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--surface-3)] hover:text-[var(--ink-primary)]',
+          'monolith-shape monolith-focusable shrink-0 cursor-pointer text-[var(--ink-muted)] transition-colors duration-[var(--dur-micro)] active:duration-0 hover:bg-[var(--surface-3)] hover:text-[var(--ink-primary)]',
         )}
         style={
           {

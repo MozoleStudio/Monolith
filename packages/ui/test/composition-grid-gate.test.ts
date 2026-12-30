@@ -117,7 +117,7 @@ describe('the intrinsic column equation', () => {
 
   test('[GRID-01] the printed k = clamp(1, floor((W + gap)/(cardMin + gap)), k_max) is the law computeBentoColumns implements', () => {
     printedCell(
-      /k = \\operatorname\{clamp\}\\!\\left\(1,\\; \\left\\lfloor \\frac\{W \+ \\text\{gap\}\}\{\\text\{cardMin\} \+ \\text\{gap\}\} \\right\\rfloor,\\; k_\{\\max\}\\right\)/,
+      /k = \\operatorname\{clamp\}\\!\\left\(1,\\; \\left\\lfloor \\frac\{W \+ \\text\{gap\}\}\{\\text\{cardMin\}_u \+ \\text\{gap\}\} \\right\\rfloor,\\; k_\{\\max\}\\right\)/,
       'the intrinsic column equation',
     );
 

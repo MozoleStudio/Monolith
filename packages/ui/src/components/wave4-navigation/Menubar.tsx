@@ -208,7 +208,7 @@ export function MenubarTrigger({
         'hover:bg-[var(--surface-3)]/80 hover:text-[var(--ink-primary)]',
         'data-[popup-open]:border-[var(--accent-focus)] data-[popup-open]:bg-[var(--surface-3)] data-[popup-open]:text-[var(--ink-primary)] aria-[expanded=true]:border-[var(--accent-focus)]',
         'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--disabled-opacity,0.35)]',
-        'h-[var(--ctrl-chip)] leading-tight',
+        'min-h-[var(--ctrl-chip)] leading-tight',
         controlType[density].primary,
         className,
       )}
@@ -373,7 +373,7 @@ export function MenubarItem({
       className={cn(
         'monolith-shape monolith-focus-directional flex cursor-default items-center justify-between gap-[var(--space-sibling)] outline-none select-none',
         'transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
-        'min-h-[var(--ctrl-row)] leading-tight',
+        'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)] leading-tight',
         controlType[density].primary,
         destructive
           ? 'text-[var(--status-danger-ink)]'
@@ -429,7 +429,7 @@ export function MenubarCheckboxItem({
         'transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
         'text-[var(--ink-primary)]',
         'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--disabled-opacity,0.35)]',
-        'min-h-[var(--ctrl-row)] leading-tight',
+        'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)] leading-tight',
         controlType[density].primary,
         className,
       )}
@@ -487,7 +487,7 @@ export function MenubarRadioItem({
         'transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
         'text-[var(--ink-primary)]',
         'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--disabled-opacity,0.35)]',
-        'min-h-[var(--ctrl-row)] leading-tight',
+        'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)] leading-tight',
         controlType[density].primary,
         className,
       )}
@@ -614,7 +614,7 @@ export function MenubarSubTrigger({
         'transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
         'text-[var(--ink-primary)] data-[popup-open]:bg-[var(--surface-3)]',
         'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--disabled-opacity,0.35)]',
-        'min-h-[var(--ctrl-row)] leading-tight',
+        'min-h-[var(--ctrl-row)] pointer-coarse:min-h-[var(--touch-min)] leading-tight',
         controlType[density].primary,
         className,
       )}

@@ -460,14 +460,32 @@ describe('rhythm-and-spacing: the intensity guard keeps compact Level 4 above bl
     }
   });
 
-  it('compact stays unclamped on Levels 1–3 and roomy scales without a clamp', () => {
+  it('compact stays unclamped on Level 1, guards Levels 2–4 above the preceding canonical level, and roomy scales without a clamp', () => {
     closeTo(compactFactor, 0.75, 1e-9, 'compact multiplier');
 
-    for (const level of [1, 2, 3] as const) {
+    const level1 = parseSpacing(render(React.createElement(Section, { level: 1, intensity: 'compact' }, 'x')));
+    assert.equal(level1.kind, 'plain', 'compact level 1 has no lower level and must not clamp');
+    assert.equal(level1.factor, compactFactor, 'compact level 1 must scale by 0.75');
+
+    const guardedLevels: Array<[2 | 3, string]> = [
+      [2, '--space-micro'],
+      [3, '--space-sibling'],
+    ];
+    for (const [level, expectedBase] of guardedLevels) {
       const parsed = parseSpacing(render(React.createElement(Section, { level, intensity: 'compact' }, 'x')));
-      assert.equal(parsed.kind, 'plain', `compact level ${level} must not clamp`);
+      assert.equal(parsed.kind, 'guarded', `compact level ${level} must guard against ${expectedBase}`);
+      assert.equal(parsed.baseToken, expectedBase);
+      assert.equal(parsed.cushionToken, '--space-hairline');
       assert.equal(parsed.factor, compactFactor, `compact level ${level} must scale by 0.75`);
     }
+
+    const compactTight = parseSpacing(render(React.createElement(Section, { step: 'tight', intensity: 'compact' }, 'x')));
+    assert.equal(compactTight.kind, 'guarded', 'compact tight must guard strictly above micro');
+    assert.equal(compactTight.baseToken, '--space-micro');
+
+    const compactLoose = parseSpacing(render(React.createElement(Section, { step: 'loose', intensity: 'compact' }, 'x')));
+    assert.equal(compactLoose.kind, 'guarded', 'compact loose must guard strictly above sibling');
+    assert.equal(compactLoose.baseToken, '--space-sibling');
 
     const roomy = parseSpacing(render(React.createElement(Section, { step: 'block', intensity: 'roomy' }, 'x')));
     assert.equal(roomy.kind, 'plain', 'roomy must not clamp a minor step');

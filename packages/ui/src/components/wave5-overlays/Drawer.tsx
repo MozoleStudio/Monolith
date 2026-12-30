@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ComponentPropsWithoutRef, ReactNode } from 'react';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
-import { GAMMA, M, ROW_HEIGHTS, cornerRadius, springMass } from '@mozole/monolith-core';
+import { M, ROW_HEIGHTS, concentricShellPadding, cornerRadius, springMass } from '@mozole/monolith-core';
 import { X } from 'lucide-react';
 import {
   ConcentricReset,
@@ -50,7 +50,7 @@ import {
   zLayer,
 } from './helpers.ts';
 import type { DrawerDragResult, DrawerSide, ModalLayerState, ModalScrimContextValue } from './helpers.ts';
-import { controlType, pinnedControl } from '../../utils/typography.ts';
+import { controlType, flowingTextStyle } from '../../utils/typography.ts';
 
 export { computeDrawerDragOffset };
 export type { DrawerDragResult, DrawerSide };
@@ -456,7 +456,8 @@ export function DrawerContent({
   const pad = getSafePadding(radius);
   const closeSize = ROW_HEIGHTS[density];
   const closeRadius = cornerRadius(closeSize, 0, density);
-  const closeInset = Math.max(8, Math.round((radius - closeRadius) / GAMMA));
+  const closeInset = concentricShellPadding(radius, closeRadius, 1);
+  const handleRadius = cornerRadius(4, 0, density);
 
   const dragStartRef = useRef<number | null>(null);
   const dragCrossRef = useRef<number | null>(null);
@@ -894,7 +895,7 @@ export function DrawerContent({
                 {(side === 'bottom' || side === 'top') && draggable && (
                   <div
                     data-slot="drawer-handle"
-                    style={{ ['--r' as string]: '2px' }}
+                    style={{ '--r': `${handleRadius.toFixed(2)}px` } as CSSProperties}
                     className={cn(
                       'monolith-shape mx-auto h-1 w-10 shrink-0 touch-none bg-[var(--border-strong)]',
                       side === 'bottom' ? 'mb-[var(--space-loose)]' : 'order-last mt-[var(--space-loose)]',
@@ -951,19 +952,18 @@ export function DrawerHeader({ className, ...props }: DrawerHeaderProps) {
 
 export interface DrawerTitleProps extends ComponentPropsWithoutRef<typeof BaseDialog.Title> {}
 
-export function DrawerTitle({ className, ...props }: DrawerTitleProps) {
-  const { density } = useMonolith();
+export function DrawerTitle({ className, style, ...props }: DrawerTitleProps) {
   const { side, draggable } = useContext(DrawerSurfaceContext);
   const preventTouchScroll = draggable && (side === 'bottom' || side === 'top');
+  const flow = flowingTextStyle('calc(var(--type-base-px) * var(--type-ratio))');
   return (
     <BaseDialog.Title
       data-slot="drawer-title"
+      style={typeof style === 'function' ? (state) => ({ ...flow, ...style(state) }) : { ...flow, ...style }}
       className={mergeClassNameProp(
         cn(
-          'font-[family-name:var(--font-display)] font-semibold tracking-tight text-[var(--ink-primary)]',
+          'font-[family-name:var(--font-display)] font-semibold text-[var(--ink-primary)]',
           preventTouchScroll && 'touch-none',
-          pinnedControl.editorialPrimary,
-          density === 'dense' ? 'leading-snug' : 'leading-tight',
         ),
         className,
       )}

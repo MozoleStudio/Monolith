@@ -24,6 +24,7 @@ import {
   resolveBadgeHeight,
   resolveCardPadding,
   resolveControlHeight,
+  resolveLayoutSpacingCss,
 } from '../src/components/wave1-surfaces-actions/_internal.ts';
 import {
   filterComboboxOptions,
@@ -110,6 +111,29 @@ describe('Wave 1 helpers — layout, control heights, and typography metrics', (
     assert.equal(LAYOUT_LIMITS.denseCardMinCh, 22);
     assert.equal(LAYOUT_LIMITS.measureMinCh, 60);
     assert.equal(LAYOUT_LIMITS.measureMaxCh, 72);
+  });
+
+  it('clamps compact Levels 2-4 (including fine-tune steps) strictly above the preceding canonical level', () => {
+    assert.equal(
+      resolveLayoutSpacingCss({ step: 'tight', intensity: 'compact' }),
+      'max(calc(var(--space-micro) + var(--space-hairline)), calc(var(--space-tight) * 0.75))',
+    );
+    assert.equal(
+      resolveLayoutSpacingCss({ step: 'loose', intensity: 'compact' }),
+      'max(calc(var(--space-sibling) + var(--space-hairline)), calc(var(--space-loose) * 0.75))',
+    );
+    assert.equal(
+      resolveLayoutSpacingCss({ level: 4, intensity: 'compact' }),
+      'max(calc(var(--space-block) + var(--space-hairline)), calc(var(--space-level-4) * 0.75))',
+    );
+    assert.equal(
+      resolveLayoutSpacingCss({ step: 'micro', intensity: 'compact' }),
+      'calc(var(--space-micro) * 0.75)',
+    );
+    assert.equal(
+      resolveLayoutSpacingCss({ step: 'loose', intensity: 'regular' }),
+      'var(--space-loose)',
+    );
   });
 
   it('enforces heading growth, inverse continuity, and 12px MIN_LABEL_PX floor', () => {
