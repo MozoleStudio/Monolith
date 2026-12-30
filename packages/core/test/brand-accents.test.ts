@@ -4,9 +4,11 @@ import {
   APCA_THRESHOLDS,
   ROOT_COLORS,
   SURFACE_COLORS,
+  WCAG_THRESHOLDS,
   apcaContrast,
   buildAccentScale,
   resolveAccentTokens,
+  wcagContrast,
 } from '../src/index.ts';
 
 test('preserves bright yellow (#facc15) and monochrome (#0a0a0a, #fafafa) brand seeds when |Lc| >= 75', () => {
@@ -32,6 +34,15 @@ test('preserves bright yellow (#facc15) and monochrome (#0a0a0a, #fafafa) brand 
     const lightFocusLc = Math.abs(apcaContrast(tokens.lightFocus, SURFACE_COLORS.light[3]));
     assert.ok(darkFocusLc >= APCA_THRESHOLDS.focusDark, `${seed}: darkFocus |Lc|=${darkFocusLc.toFixed(2)} < 48`);
     assert.ok(lightFocusLc >= APCA_THRESHOLDS.focusLight, `${seed}: lightFocus |Lc|=${lightFocusLc.toFixed(2)} < 58`);
+
+    const darkIndLc = Math.abs(apcaContrast(tokens.darkIndicator, SURFACE_COLORS.dark[3]));
+    const lightIndLc = Math.abs(apcaContrast(tokens.lightIndicator, SURFACE_COLORS.light[3]));
+    const darkIndWcag = wcagContrast(tokens.darkIndicator, SURFACE_COLORS.dark[3]);
+    const lightIndWcag = wcagContrast(tokens.lightIndicator, SURFACE_COLORS.light[3]);
+    assert.ok(darkIndLc >= APCA_THRESHOLDS.borderControl, `${seed}: darkIndicator |Lc|=${darkIndLc.toFixed(2)} < 30`);
+    assert.ok(lightIndLc >= APCA_THRESHOLDS.borderControl, `${seed}: lightIndicator |Lc|=${lightIndLc.toFixed(2)} < 30`);
+    assert.ok(darkIndWcag >= WCAG_THRESHOLDS.nonTextAA, `${seed}: darkIndicator WCAG=${darkIndWcag.toFixed(2)} < 3.0`);
+    assert.ok(lightIndWcag >= WCAG_THRESHOLDS.nonTextAA, `${seed}: lightIndicator WCAG=${lightIndWcag.toFixed(2)} < 3.0`);
   }
 });
 

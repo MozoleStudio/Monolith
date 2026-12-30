@@ -119,3 +119,31 @@ test('script tracking reset covers extended joining and complex scripts beyond a
     );
   }
 });
+
+test('circular fallback focus rings keep ring width and inset border width outside --corner-scale', () => {
+  const css = generateMonolithCss();
+  assert.match(
+    css,
+    /\.monolith-focusable:not\(input\):not\(textarea\):focus-visible::after[\s\S]*?border-radius:\s*calc\(\s*\(var\(--r, 16px\) \+ var\(--gamma\) \* var\(--focus-ring-offset\)\) \* var\(--corner-scale\) \+ var\(--focus-ring-width\)\s*\)/,
+    'outward focus ring must keep --focus-ring-width outside --corner-scale for exact circular fallback',
+  );
+  assert.match(
+    css,
+    /\.monolith-focusable-inset:focus-visible::after[\s\S]*?border-radius:\s*max\(\s*0px,\s*calc\(\(var\(--r, 16px\) - var\(--gamma\) \* var\(--focus-ring-offset, 2px\)\) \* var\(--corner-scale\) - var\(--focus-inset-border, 0px\)\)\s*\)/,
+    'inset focus ring must keep --focus-inset-border outside --corner-scale for exact circular fallback',
+  );
+});
+
+test('monolith.css provides explicit data-reduced-transparency="true" fallback alongside media query', () => {
+  const css = generateMonolithCss();
+  assert.match(
+    css,
+    /\[data-reduced-transparency="true"\]\s+\.glass-meniscus[\s\S]*?backdrop-filter:\s*none;/,
+    'explicit reduced-transparency attribute must collapse optical glass to opaque Surface 2',
+  );
+  assert.match(
+    css,
+    /html\[data-monolith-glass-filter="ready"\]\[data-reduced-transparency="true"\]\s+\.glass-meniscus-frosted:not\(\[data-glass-refract="off"\]\)/,
+    'root reduced-transparency attribute must override Chromium meniscus refraction rule',
+  );
+});

@@ -17,6 +17,7 @@ import {
   rgbToHex,
   ROOT_COLORS,
   SURFACE_COLORS,
+  WCAG_THRESHOLDS,
   solveBorderAlpha,
 } from '../src/index.ts';
 import { generateMonolithCss, PREFERS_CONTRAST_TARGETS } from '../src/generate-tokens.ts';
@@ -502,8 +503,8 @@ test('prefers-contrast: the generated sheet declares one media layer that leaves
     );
     assert.equal(
       mixPercent(base.declarations.get('--border-strong')),
-      solveBorderAlpha(theme, APCA_THRESHOLDS.borderControl).percent,
-      `${theme} --border-strong still solves the documented control floor`,
+      solveBorderAlpha(theme, APCA_THRESHOLDS.borderControl, WCAG_THRESHOLDS.nonTextAA).percent,
+      `${theme} --border-strong still solves the documented APCA + WCAG 2.2 AA control floor`,
     );
   }
 

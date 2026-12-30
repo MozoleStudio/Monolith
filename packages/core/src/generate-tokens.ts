@@ -29,6 +29,7 @@ import {
   solveStatusTokens,
   STATUS_COLORS,
   SURFACE_COLORS,
+  WCAG_THRESHOLDS,
 } from './color.ts';
 import type { Oklch, ResolvedAccentTokens, ResolvedStatusRole, StatusRole } from './color.ts';
 import { CHART_CATEGORICAL } from './charts.ts';
@@ -65,14 +66,19 @@ function buildScrimGradient(hex: string): string {
 
 /**
  * Structural border contours: thresholds derive from `docs/03-physics/color-and-perception.md`
- * (`>= 15` subtle / `>= 30` control) and solve α via APCA bisection across all three surface tiers.
+ * (`>= 15` subtle / `>= 30` control), with control contours also satisfying WCAG 2.2 SC 1.4.11
+ * (`>= 3:1`) across all three surface tiers in both polarities and hover stepping cleanly above.
  */
 function solveBorderTokens(theme: 'dark' | 'light'): { subtle: number; control: number; hover: number } {
-  return {
-    subtle: solveBorderAlpha(theme, APCA_THRESHOLDS.borderSubtle).percent,
-    control: solveBorderAlpha(theme, APCA_THRESHOLDS.borderControl).percent,
-    hover: solveBorderAlpha(theme, APCA_THRESHOLDS.muted).percent,
-  };
+  const subtle = solveBorderAlpha(theme, APCA_THRESHOLDS.borderSubtle).percent;
+  const control = solveBorderAlpha(
+    theme,
+    APCA_THRESHOLDS.borderControl,
+    WCAG_THRESHOLDS.nonTextAA,
+  ).percent;
+  const hoverFloor = theme === 'light' ? APCA_THRESHOLDS.secondary : APCA_THRESHOLDS.muted;
+  const hover = Math.max(control, solveBorderAlpha(theme, hoverFloor).percent);
+  return { subtle, control, hover };
 }
 
 /**
@@ -260,12 +266,14 @@ export function generateMonolithCss(): string {
   --ink-primary: var(--color-light-1);
   --ink-secondary: color-mix(in oklab, var(--color-light-1) 84%, var(--color-dark-1));
   --ink-muted: color-mix(in oklab, var(--color-light-1) 68%, var(--color-dark-1));
+  --ink-muted-on-surface-3-hover: var(--ink-secondary);
   --border-subtle: color-mix(in oklab, var(--color-light-1) ${darkBorders.subtle}%, transparent);
   --border-strong: color-mix(in oklab, var(--color-light-1) ${darkBorders.control}%, transparent);
   --border-hover: color-mix(in oklab, var(--color-light-1) ${darkBorders.hover}%, transparent);
   --accent: var(--accent-base, var(--color-accent-500));
   --on-accent: ${accentResolved.onAccent};
   --accent-focus: ${accentResolved.darkFocus};
+  --accent-indicator: ${accentResolved.darkIndicator};
 
   /* Interactive OKLCH lightness shifts (docs/05-communication/states-and-affordances.md — Dark) */
   --hover-delta-l: ${Number(INTERACTION_STATES.hoverDeltaL.dark.toFixed(6))};
@@ -347,6 +355,7 @@ ${sharedContainerMeasuresCss}`;
   --rhythm: calc(var(--type-base) + var(--m) * var(--type-unit) / pow(2, var(--n)));
   --grid-gap: var(--space-sibling);
   --gutter-x: calc(var(--type-base) * pow(var(--type-ratio), 3));
+  --section-cap: calc(5 * var(--rhythm));
   --section-y: calc(var(--type-base) * pow(var(--type-ratio), 6));
   --space-section: min(var(--section-y), calc(5 * var(--rhythm)));
 ${sharedFluidStepsCss}`;
@@ -359,6 +368,7 @@ ${sharedFluidStepsCss}`;
   --rhythm: calc(var(--type-base) + var(--m) * var(--type-unit) / pow(2, var(--n)));
   --grid-gap: var(--space-sibling);
   --gutter-x: calc(var(--rhythm) * var(--type-ratio));
+  --section-cap: calc(3 * var(--rhythm));
   --section-y: calc(var(--rhythm) * pow(var(--type-ratio), 3));
   --space-section: min(var(--section-y), calc(3 * var(--rhythm)));
 ${sharedFluidStepsCss}`;
@@ -381,6 +391,7 @@ ${sharedFluidStepsCss}`;
   --rhythm: calc(var(--type-base) + var(--m) * var(--type-unit) / pow(2, var(--n)));
   --grid-gap: var(--space-sibling);
   --gutter-x: calc(var(--type-base) * pow(var(--type-ratio), 3));
+  --section-cap: calc(5 * var(--rhythm));
   --section-y: calc(var(--type-base) * pow(var(--type-ratio), 6));
   --space-section: min(var(--section-y), calc(5 * var(--rhythm)));
 ${sharedLayoutStepsCss}`;
@@ -403,6 +414,7 @@ ${sharedLayoutStepsCss}`;
   --rhythm: calc(var(--type-base) + var(--m) * var(--type-unit) / pow(2, var(--n)));
   --grid-gap: var(--space-sibling);
   --gutter-x: calc(var(--rhythm) * var(--type-ratio));
+  --section-cap: calc(3 * var(--rhythm));
   --section-y: calc(var(--rhythm) * pow(var(--type-ratio), 3));
   --space-section: min(var(--section-y), calc(3 * var(--rhythm)));
 ${sharedLayoutStepsCss}`;
@@ -499,13 +511,15 @@ ${darkThemeVars}
   --surface-3: var(--color-light-3);
   --ink-primary: var(--color-dark-1);
   --ink-secondary: color-mix(in oklab, var(--color-dark-1) 74%, var(--color-light-1));
-  --ink-muted: color-mix(in oklab, var(--color-dark-1) 56%, var(--color-light-1));
+  --ink-muted: color-mix(in oklab, var(--color-dark-1) 59%, var(--color-light-1));
+  --ink-muted-on-surface-3-hover: var(--ink-secondary);
   --border-subtle: color-mix(in oklab, var(--color-dark-1) ${lightBorders.subtle}%, transparent);
   --border-strong: color-mix(in oklab, var(--color-dark-1) ${lightBorders.control}%, transparent);
   --border-hover: color-mix(in oklab, var(--color-dark-1) ${lightBorders.hover}%, transparent);
   --accent: var(--accent-base, var(--color-accent-500));
   --on-accent: ${accentResolved.onAccent};
   --accent-focus: ${accentResolved.lightFocus};
+  --accent-indicator: ${accentResolved.lightIndicator};
 
   /* Interactive OKLCH lightness shifts (docs/05-communication/states-and-affordances.md — Light) */
   --hover-delta-l: ${Number(INTERACTION_STATES.hoverDeltaL.light.toFixed(6))};
@@ -986,7 +1000,7 @@ ${denseContainerFluidVars}
     inset: calc(-1 * (var(--focus-ring-offset) + var(--focus-ring-width)));
     border: var(--focus-ring-width) solid var(--accent-focus);
     border-radius: calc(
-      ((var(--r, 16px) + var(--gamma) * var(--focus-ring-offset)) + var(--focus-ring-width)) * var(--corner-scale)
+      (var(--r, 16px) + var(--gamma) * var(--focus-ring-offset)) * var(--corner-scale) + var(--focus-ring-width)
     );
     pointer-events: none;
     z-index: 2;
@@ -1078,8 +1092,9 @@ ${denseContainerFluidVars}
     position: absolute;
     inset: var(--focus-ring-offset, 2px);
     border: var(--focus-ring-width) solid var(--accent-focus);
-    border-radius: calc(
-      max(0px, var(--r, 16px) - var(--focus-inset-border, 0px) - var(--gamma) * var(--focus-ring-offset, 2px)) * var(--corner-scale)
+    border-radius: max(
+      0px,
+      calc((var(--r, 16px) - var(--gamma) * var(--focus-ring-offset, 2px)) * var(--corner-scale) - var(--focus-inset-border, 0px))
     );
     pointer-events: none;
     z-index: 2;
@@ -1288,6 +1303,30 @@ ${buildPrefersContrastLayer(accentResolved)}
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
+  }
+}
+
+/* Explicit reduced-transparency opt-in (for browsers without prefers-reduced-transparency, e.g. Firefox) */
+:root[data-reduced-transparency="true"],
+[data-reduced-transparency="true"],
+[data-reduced-transparency="true"][data-theme="dark"],
+[data-reduced-transparency="true"][data-theme="light"],
+[data-reduced-transparency="true"] [data-theme="dark"],
+[data-reduced-transparency="true"] [data-theme="light"] {
+  --glass-frost-bg: var(--surface-2);
+}
+@layer components {
+  [data-reduced-transparency="true"] .glass-meniscus,
+  [data-reduced-transparency="true"] .glass-meniscus-frosted,
+  [data-reduced-transparency="true"].glass-meniscus,
+  [data-reduced-transparency="true"].glass-meniscus-frosted,
+  html[data-monolith-glass-filter="ready"][data-reduced-transparency="true"] .glass-meniscus:not([data-glass-refract="off"]),
+  html[data-monolith-glass-filter="ready"][data-reduced-transparency="true"] .glass-meniscus-frosted:not([data-glass-refract="off"]),
+  html[data-monolith-glass-filter="ready"] [data-reduced-transparency="true"] .glass-meniscus:not([data-glass-refract="off"]),
+  html[data-monolith-glass-filter="ready"] [data-reduced-transparency="true"] .glass-meniscus-frosted:not([data-glass-refract="off"]) {
+    background-color: var(--surface-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

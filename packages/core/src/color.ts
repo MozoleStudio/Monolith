@@ -43,6 +43,12 @@ export const APCA_PREFERRED = {
   borderControl: 30,
 } as const;
 
+/** WCAG 2.2 AA contrast ratio floors paired with APCA-W3 on shipped UI tokens. */
+export const WCAG_THRESHOLDS = {
+  textAA: 4.5,
+  nonTextAA: 3,
+} as const;
+
 export interface Rgb {
   r: number; // 0..255
   g: number; // 0..255
@@ -287,6 +293,9 @@ export interface ResolvedAccentTokens {
   onAccent: string;
   darkFocus: string;
   lightFocus: string;
+  /** Polarity-calibrated active indicator fill (e.g. Slider/Progress track fill & thumb rim) clearing APCA >= 30 and WCAG >= 3:1 on Surface 3. */
+  darkIndicator: string;
+  lightIndicator: string;
 }
 
 /**
@@ -347,7 +356,11 @@ export function lockAccentFill(
     lockedLc: initialLc,
   };
   if (initialLc >= thresholdLc) return unchanged;
-  if (initialSigned > 0) return unchanged;
+  if (initialSigned > 0) {
+    throw new Error(
+      `accent fill lock: positive-polarity fill ${stop.hex} reaches only |Lc| ${initialLc.toFixed(2)} < ${thresholdLc}`,
+    );
+  }
 
   const { h } = stop.oklch;
   // The document asks the stop to darken **along the seed's own chroma envelope**. The brand ramp
@@ -357,7 +370,11 @@ export function lockAccentFill(
   const envelopeRef = stop.oklch.c / Math.max(1e-6, Math.sin(Math.PI * stop.oklch.l));
   for (let steps = 1; ; steps++) {
     const l = stop.oklch.l - steps * ACCENT_FILL_LOCK_STEP;
-    if (l < ACCENT_FILL_BAND.min - 1e-9) return unchanged;
+    if (l < ACCENT_FILL_BAND.min - 1e-9) {
+      throw new Error(
+        `accent fill lock: no in-band stop for ${stop.hex} reaches |Lc| >= ${thresholdLc}`,
+      );
+    }
 
     const envelope = envelopeRef * Math.sin(Math.PI * l);
     const maxC = maxSrgbChroma(l, h);
@@ -412,7 +429,7 @@ export function resolveAccentTokens(baseHex: string = ROOT_COLORS.accent): Resol
   // Dark focus stop: first stop along 300 -> 200 -> 100 clearing focusDark on Surface 3.
   const darkCheckBg = SURFACE_COLORS.dark[3];
   const darkOrder = [300, 200, 100] as const;
-  let darkFocus = resolvedScale.find((s) => s.step === 300)!.hex;
+  let darkFocus: string | null = null;
   for (const step of darkOrder) {
     const stop = resolvedScale.find((s) => s.step === step)!;
     if (Math.abs(apcaContrast(stop.hex, darkCheckBg)) >= APCA_THRESHOLDS.focusDark) {
@@ -420,16 +437,56 @@ export function resolveAccentTokens(baseHex: string = ROOT_COLORS.accent): Resol
       break;
     }
   }
+  if (darkFocus === null) {
+    throw new Error(
+      `accent focus: no dark ramp stop for ${baseHex} reaches |Lc| >= ${APCA_THRESHOLDS.focusDark} on Surface 3`,
+    );
+  }
 
   // Light focus stop: first stop along 600 -> 700 -> 800 -> 900 clearing focusLight on Surface 3.
   const lightCheckBg = SURFACE_COLORS.light[3];
   const lightOrder = [600, 700, 800, 900] as const;
-  let lightFocus = resolvedScale.find((s) => s.step === 600)!.hex;
+  let lightFocus: string | null = null;
   for (const step of lightOrder) {
     const stop = resolvedScale.find((s) => s.step === step)!;
     if (Math.abs(apcaContrast(stop.hex, lightCheckBg)) >= APCA_THRESHOLDS.focusLight) {
       lightFocus = stop.hex;
       break;
+    }
+  }
+  if (lightFocus === null) {
+    throw new Error(
+      `accent focus: no light ramp stop for ${baseHex} reaches |Lc| >= ${APCA_THRESHOLDS.focusLight} on Surface 3`,
+    );
+  }
+
+  // Indicator fills (Slider/Progress tracks and thumb rims): preserve vivid brand identity while
+  // clearing both APCA borderControl (>= 30) and WCAG non-text AA (>= 3:1) against Surface 3.
+  const clearsIndicator = (hex: string, bg: string): boolean =>
+    Math.abs(apcaContrast(hex, bg)) >= APCA_THRESHOLDS.borderControl &&
+    wcagContrast(hex, bg) >= WCAG_THRESHOLDS.nonTextAA;
+
+  const darkIndicatorOrder = [400, 300, 200, 100] as const;
+  let darkIndicator = darkFocus;
+  for (const step of darkIndicatorOrder) {
+    const stop = resolvedScale.find((s) => s.step === step)!;
+    if (clearsIndicator(stop.hex, darkCheckBg)) {
+      darkIndicator = stop.hex;
+      break;
+    }
+  }
+
+  let lightIndicator = lightFocus;
+  if (clearsIndicator(fillHex, lightCheckBg)) {
+    lightIndicator = fillHex;
+  } else {
+    const lightIndicatorOrder = [500, 600, 700, 800, 900] as const;
+    for (const step of lightIndicatorOrder) {
+      const stop = resolvedScale.find((s) => s.step === step)!;
+      if (clearsIndicator(stop.hex, lightCheckBg)) {
+        lightIndicator = stop.hex;
+        break;
+      }
     }
   }
 
@@ -439,6 +496,8 @@ export function resolveAccentTokens(baseHex: string = ROOT_COLORS.accent): Resol
     onAccent,
     darkFocus,
     lightFocus,
+    darkIndicator,
+    lightIndicator,
   };
 }
 
@@ -475,6 +534,21 @@ export function apcaContrast(textHex: string, bgHex: string): number {
   return outputContrast * 100;
 }
 
+/** WCAG 2.2 relative luminance contrast ratio `(L1 + 0.05) / (L2 + 0.05)`. */
+export function wcagContrast(fgHex: string, bgHex: string): number {
+  const relativeLuminance = (hex: string) => {
+    const { r, g, b } = hexToRgb(hex);
+    return (
+      0.2126 * srgbToLinear(r) +
+      0.7152 * srgbToLinear(g) +
+      0.0722 * srgbToLinear(b)
+    );
+  };
+  const l1 = relativeLuminance(fgHex);
+  const l2 = relativeLuminance(bgHex);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
 /**
  * Composites `color-mix(in oklab, fg α, transparent)` over an opaque surface (`bg`).
  */
@@ -492,6 +566,9 @@ const BORDER_ALPHA_GRID = 1e-4;
 /** Small APCA buffer absorbing 8-bit sRGB and browser oklab quantization around thresholds. */
 const STATUS_APCA_BUFFER_LC = 1;
 
+/** Small WCAG ratio buffer absorbing 8-bit sRGB and browser oklab quantization. */
+const WCAG_CONTRAST_BUFFER = 0.05;
+
 export interface BorderContour {
   /** Smallest alpha (0..1) satisfying the threshold across Surface 1, 2, and 3. */
   alpha: number;
@@ -500,13 +577,18 @@ export interface BorderContour {
 }
 
 /**
- * Solves via binary search for the smallest alpha clearing `thresholdLc` against the
- * worst-case surface tier (`Surface 1`, `Surface 2`, or `Surface 3`).
+ * Solves via binary search for the smallest alpha clearing `thresholdLc` (and optional
+ * `minWcagRatio`) against the worst-case surface tier (`Surface 1`, `Surface 2`, or `Surface 3`).
  */
-export function solveBorderAlpha(theme: 'dark' | 'light', thresholdLc: number): BorderContour {
+export function solveBorderAlpha(
+  theme: 'dark' | 'light',
+  thresholdLc: number,
+  minWcagRatio?: number,
+): BorderContour {
   const fg = theme === 'dark' ? ROOT_COLORS.light : ROOT_COLORS.dark;
   const surfaces = [SURFACE_COLORS[theme][1], SURFACE_COLORS[theme][2], SURFACE_COLORS[theme][3]];
   const lcAt = (alpha: number, bg: string) => Math.abs(apcaContrast(compositeOver(fg, alpha, bg), bg));
+  const wcagAt = (alpha: number, bg: string) => wcagContrast(compositeOver(fg, alpha, bg), bg);
 
   const solveOn = (bg: string): number => {
     const solidLc = lcAt(1, bg);
@@ -515,12 +597,20 @@ export function solveBorderAlpha(theme: 'dark' | 'light', thresholdLc: number): 
         `border contour: solid ${fg} only reaches |Lc| ${solidLc.toFixed(2)} < ${thresholdLc} on ${bg}`,
       );
     }
+    const solidWcag = minWcagRatio !== undefined ? wcagAt(1, bg) : Infinity;
+    if (minWcagRatio !== undefined && solidWcag < minWcagRatio) {
+      throw new Error(
+        `border contour: solid ${fg} only reaches WCAG ${solidWcag.toFixed(2)}:1 < ${minWcagRatio}:1 on ${bg}`,
+      );
+    }
     const targetLc = Math.min(solidLc, thresholdLc + STATUS_APCA_BUFFER_LC);
+    const targetWcag =
+      minWcagRatio !== undefined ? Math.min(solidWcag, minWcagRatio + WCAG_CONTRAST_BUFFER) : 0;
     let lo = 0;
     let hi = 1;
     while (hi - lo > BORDER_ALPHA_GRID) {
       const mid = (lo + hi) / 2;
-      if (lcAt(mid, bg) >= targetLc) {
+      if (lcAt(mid, bg) >= targetLc && (minWcagRatio === undefined || wcagAt(mid, bg) >= targetWcag)) {
         hi = mid;
       } else {
         lo = mid;
@@ -554,61 +644,78 @@ export interface InteractiveStateFills {
   activePreservedStandard: boolean;
 }
 
+function normalizeHex(hex: string): string {
+  return rgbToHex(hexToRgb(hex));
+}
+
 function solveStateFillShift(
   base: Oklch,
+  restHex: string,
   onFillHex: string,
   standardDeltaL: number,
   thresholdLc: number,
+  reservedHexes: ReadonlySet<string>,
 ): { hex: string; deltaL: number; preservedStandard: boolean } {
-  const clampL = (l: number) => Math.min(1, Math.max(0, l));
-  const evalAt = (l: number) => {
-    const clampedL = clampL(l);
-    const maxC = maxSrgbChroma(clampedL, base.h);
+  const evaluateAt = (rawL: number) => {
+    const l = Math.min(1, Math.max(0, rawL));
+    const maxC = maxSrgbChroma(l, base.h);
+    const inGamut = base.c <= maxC + 1e-9;
     const c = Math.min(base.c, maxC);
-    const hex = oklchToHex({ l: clampedL, c, h: base.h }, maxC);
+    const hex = oklchToHex({ l, c, h: base.h }, maxC);
     return {
       hex,
+      l,
+      inGamut,
       lc: Math.abs(apcaContrast(onFillHex, hex)),
-      l: clampedL,
     };
   };
 
-  const standard = evalAt(base.l + standardDeltaL);
-  if (standard.lc >= thresholdLc) {
-    return { hex: standard.hex, deltaL: standard.l - base.l, preservedStandard: true };
-  }
+  const acceptable = (candidate: ReturnType<typeof evaluateAt>): boolean =>
+    candidate.lc >= thresholdLc &&
+    candidate.hex !== restHex &&
+    !reservedHexes.has(candidate.hex);
 
-  const flipped = evalAt(base.l - standardDeltaL);
-  if (flipped.lc >= thresholdLc) {
-    return { hex: flipped.hex, deltaL: flipped.l - base.l, preservedStandard: false };
-  }
+  const tryAt = (rawL: number, allowStandardEmission: boolean) => {
+    if (!Number.isFinite(rawL) || rawL < -1e-9 || rawL > 1 + 1e-9) return null;
+    const clampedL = Math.min(1, Math.max(0, rawL));
+    const candidate = evaluateAt(clampedL);
+    if (!acceptable(candidate)) return null;
+    return {
+      hex: candidate.hex,
+      deltaL: clampedL - base.l,
+      // A relative `oklch(from … calc(l + delta) c h)` preserves the shift only while the
+      // shifted stop stays in range and needs no chroma clamping; otherwise emit the checked hex.
+      preservedStandard: allowStandardEmission && candidate.inGamut,
+    };
+  };
 
-  // Step toward the contrast-maximizing pole (0 for light ink, 1 for dark ink) until threshold holds.
-  const baseSigned = apcaContrast(onFillHex, oklchToHex(base));
-  const dir =
-    baseSigned < 0
-      ? -1
-      : baseSigned > 0
-        ? 1
-        : rgbToOklch(hexToRgb(onFillHex)).l > 0.5
-          ? -1
-          : 1;
+  // Try the standard shift first, then its reverse, both checked on the emitted 8-bit color.
+  const standard = tryAt(base.l + standardDeltaL, true);
+  if (standard) return standard;
+  const reversed = tryAt(base.l - standardDeltaL, false);
+  if (reversed) return reversed;
+
+  // Step farther in either direction until an in-gamut, distinct, compliant fill is encoded.
   const stepSize = Math.max(0.005, Math.abs(standardDeltaL) * 0.25);
-  let best = flipped.lc >= standard.lc ? flipped : standard;
-  for (let i = 1; i <= 40; i += 1) {
-    const probe = evalAt(base.l + dir * i * stepSize);
-    if (probe.lc > best.lc) best = probe;
-    if (probe.lc >= thresholdLc) {
-      return { hex: probe.hex, deltaL: probe.l - base.l, preservedStandard: false };
-    }
+  const direction = standardDeltaL < 0 ? -1 : 1;
+  const maxSteps = Math.ceil(1 / stepSize) + 1;
+  for (let i = 1; i <= maxSteps; i += 1) {
+    const farther = tryAt(base.l + direction * i * stepSize, false);
+    if (farther) return farther;
+    const opposite = tryAt(base.l - direction * i * stepSize, false);
+    if (opposite) return opposite;
   }
-  return { hex: best.hex, deltaL: best.l - base.l, preservedStandard: false };
+
+  throw new Error(
+    `interactive state fills: unsatisfied constraint for fill ${restHex}, ink ${onFillHex}, threshold ${thresholdLc}`,
+  );
 }
 
 /**
  * Resolves hover and active fill colors for a solid fill + foreground ink pair in the given
- * polarity, keeping the standard ΔL0 / -ΔL0/√γ shifts when |Lc| >= 75 holds and reversing or
- * stepping away from the ink when a bright/edge fill would otherwise drop below threshold.
+ * polarity. The standard ΔL0 / -ΔL0/√γ shifts are tried first and kept when their emitted sRGB
+ * color is in gamut, distinct and clears |Lc| >= 75; otherwise the shift reverses or steps
+ * farther in a valid direction. Every returned color is checked after 8-bit encoding.
  */
 export function solveInteractiveStateFills(
   fillHex: string,
@@ -616,13 +723,34 @@ export function solveInteractiveStateFills(
   theme: 'dark' | 'light',
   thresholdLc: number = APCA_THRESHOLDS.primary,
 ): InteractiveStateFills {
-  const base = rgbToOklch(hexToRgb(fillHex));
+  const restHex = normalizeHex(fillHex);
+  const base = rgbToOklch(hexToRgb(restHex));
+  const restLc = Math.abs(apcaContrast(onFillHex, restHex));
+  if (restLc < thresholdLc) {
+    throw new Error(
+      `interactive state fills: unsatisfied constraint for resting fill ${restHex}, ink ${onFillHex}: |Lc| ${restLc.toFixed(2)} < ${thresholdLc}`,
+    );
+  }
   const hoverStandard = theme === 'dark' ? INV_CUBIC_QUANTUM : -INV_CUBIC_QUANTUM;
   const activeStandard =
     theme === 'dark' ? -INV_CUBIC_QUANTUM / SQRT_GAMMA : INV_CUBIC_QUANTUM / SQRT_GAMMA;
 
-  const hover = solveStateFillShift(base, onFillHex, hoverStandard, thresholdLc);
-  const active = solveStateFillShift(base, onFillHex, activeStandard, thresholdLc);
+  const hover = solveStateFillShift(
+    base,
+    restHex,
+    onFillHex,
+    hoverStandard,
+    thresholdLc,
+    new Set([restHex]),
+  );
+  const active = solveStateFillShift(
+    base,
+    restHex,
+    onFillHex,
+    activeStandard,
+    thresholdLc,
+    new Set([restHex, hover.hex]),
+  );
 
   return {
     hoverHex: hover.hex,

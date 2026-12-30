@@ -6,8 +6,10 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * Unified hyperbolic corner radius formula (Editorial and Dense).
- * R(S0, P) = clamp(0, (Mp * S0) / (S0 + 2 * Mp) - gamma * P, S / 2)
+ * Unified hyperbolic corner radius formula (Editorial and Dense) for a full-span inner box
+ * `S_inner = max(0, S0 - 2 * P)`. Because `R'(S) <= 0.5` and `gamma > 1`, `R(S0) - gamma * P`
+ * never exceeds `R(S_inner) <= S_inner / 2`. Independent smaller children must clamp against
+ * their own `R(S_child)` (handled by `useConcentricRadius`).
  */
 export function cornerRadius(
   shortSide: number,

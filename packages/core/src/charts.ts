@@ -185,7 +185,7 @@ export function divergingChartScale(
 
   const midAnchor = rgbToOklch(hexToRgb(SURFACE_COLORS[theme][3]));
   const midL = midAnchor.l;
-  const midC = Math.min(midAnchor.c, 0.012);
+  const midC = Math.min(midAnchor.c, 0.010);
   const midH = midAnchor.h;
   const endL = theme === 'dark' ? 0.74 : 0.44;
 
