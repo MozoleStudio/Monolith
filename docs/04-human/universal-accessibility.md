@@ -1,81 +1,69 @@
 # Universal Accessibility
 
-Monolith builds accessibility into its geometry, contrast, and input contracts. When geometry respects visual angle and hand anatomy, color enforces APCA polarity contrast automatically, and interaction contracts treat keyboard, pointer, touch, and assistive technologies as equals, accessibility holds throughout the interface.
-
----
+Accessibility in Monolith is built directly into the unit system, contrast locks, focus geometry, and keyboard contracts.
 
 ## Perceptual Contrast and Legibility Guarantees
 
-Every interface built on Monolith MUST uphold five non-negotiable visual floors ([Color and Perception](../03-physics/color-and-perception.md), [Typography and Reading](../02-mathematics/typography-and-reading.md)):
+Every Monolith interface MUST uphold five visual floors ([Color and Perception](../03-physics/color-and-perception.md), [Typography and Reading](../02-mathematics/typography-and-reading.md)):
 
-1. **Primary text & headings:** APCA $|L_c| \ge 75$ (preferred $\ge 90$) across `Surface 1`, `Surface 2`, and `Surface 3`.
-2. **Secondary copy & inactive labels:** APCA $|L_c| \ge 60$ across all three surface tiers.
-3. **Muted metadata & placeholders:** APCA $|L_c| \ge 45$, paired with the invariant legibility size floor $s \ge M / 5 = 12.00\text{ u}$.
-4. **Interactive borders, icons, and focus contours:** Non-text control boundaries and passive icons $|L_c| \ge 30$, interactive icons $|L_c| \ge 45$ (preferred $\ge 60$, [Iconography](../02-mathematics/iconography-and-symbols.md)); keyboard focus contours $|L_c| \ge 48$ (dark polarity) and $|L_c| \ge 58$ (light polarity) evaluated against `Surface 3`.
+1. **Primary text & headings:** APCA $|L_c| \ge 75$ (preferred $\ge 90$) and WCAG 2.2 SC 1.4.3 `>= 4.5:1` across `Surface 1`, `Surface 2`, and `Surface 3`.
+2. **Secondary copy & inactive labels:** APCA $|L_c| \ge 60$ and WCAG 2.2 SC 1.4.3 `>= 4.5:1` across all three surface tiers.
+3. **Muted metadata & placeholders:** APCA $|L_c| \ge 45$ and WCAG 2.2 SC 1.4.3 `>= 4.5:1` on shipped neutral surfaces, paired with the size floor $s \ge M / 5 = 12.00\text{ u}$.
+4. **Interactive borders, icons, and focus contours:** Non-text control boundaries and passive icons $|L_c| \ge 30$ (shipped control borders also clear WCAG 2.2 SC 1.4.11 `>= 3:1`), interactive icons $|L_c| \ge 45$ (preferred $\ge 60$, [Iconography](../02-mathematics/iconography-and-symbols.md)), and keyboard focus contours $|L_c| \ge 48$ (dark) and $|L_c| \ge 58$ (light) evaluated on `Surface 3`.
 5. **Non-chromatic redundancy:** No state, error, selection, or status indicator MAY rely on hue alone.
 
----
+**Disabled Control Exemption:** Matching WCAG 2.2 SC 1.4.3 and SC 1.4.11, non-interactive `Disabled` controls attenuated to $\gamma^{-n} \approx 0.35$ opacity ([States and Affordances](../05-communication/states-and-affordances.md)) are exempt from active text and border contrast floors (`|Lc| ≈ 18–43` across polarities). Avoid disabling primary actions without proximate explanation, and never place essential pricing, legal, or recovery text inside disabled controls.
 
 ## Geometric Focus Architecture
 
-Standard rectangular focus outlines clash against cubic superellipse corners, and overwriting elevation shadows to draw focus strips away spatial depth. Monolith specifies **two purpose-built, curvature-preserving focus patterns**, both rendered **instantaneously (`0 ms`, zero color ramp)** whenever keyboard focus lands on a control:
+Standard rectangular outlines clash with superellipse corners, and reusing elevation shadows for focus erases depth. Monolith defines **two curvature-preserving focus patterns**, both rendered **instantaneously (`0 ms`, zero ramp)** on keyboard focus:
 
 ### 1. Outward Superellipse Focus Ring (Standalone Controls)
 
-Used for buttons, switches, checkboxes, sliders, pill tabs, text inputs, and standalone interactive cards. On keyboard focus, a `2 u` high-contrast (`accent-focus`) cubic superellipse contour renders at a `2 u` outward offset outside the element's boundary without disturbing its elevation shadow.
+Use for buttons, switches, checkboxes, sliders, pill tabs, text inputs, and standalone interactive cards. Keyboard focus draws a `2 u` high-contrast (`accent-focus`) cubic superellipse ring at a `2 u` outward offset outside the element's boundary without touching its elevation shadow.
 
-To remain optically parallel to the control's outer curve along every $45^\circ$ diagonal, the focus ring applies the **exact inverse of the concentric nesting law** ([Geometry and Continuity](../02-mathematics/geometry-and-continuity.md)):
+To stay optically parallel along every $45^\circ$ diagonal, the focus ring applies the **exact inverse of concentric nesting** ([Geometry and Continuity](../02-mathematics/geometry-and-continuity.md)):
 
 $$R_{\text{focus}} = R_{\text{el}} + \gamma \cdot \text{offset}$$
 
-For native replaced text-entry surfaces that cannot host a custom outward superellipse ring, the platform binding falls back to a native `2 u` outline at `2 u` offset in `accent-focus`.
+Native replaced text-entry controls that cannot host an outward superellipse ring fall back to a `2 u` native outline at `2 u` offset in `accent-focus`.
 
 ### 2. Unified Inset Superellipse Contour (Directional Lists and Rows)
 
-Used for menu items, select options, combobox rows, command palette entries, sidebar items, tree nodes, property-inspector rows, and data-table rows. Straight vertical side-bars fight curved corners and wrap awkwardly around superellipses. Instead, Monolith traces the row's exact superellipse perimeter *inward*:
+Use for menu items, select options, combobox rows, command palette entries, sidebar items, tree nodes, property-inspector rows, and data-table rows. Monolith traces the row's superellipse outline inward so selection and focus follow curved corners cleanly:
 
-- **Highlighted / Active Pointer Row:** Subtle accent-tinted surface blend ($2^{-n} = 12.5\%$ accent into `Surface 3`) paired with a `1 u` inset superellipse contour at $50\%$ (`1/2`) `accent-focus`.
-- **Keyboard Focus:** Full APCA-verified `2 u` `accent-focus` inset superellipse contour drawn inside the row's existing footprint so layout dimensions never shift by even a single unit.
-- **Destructive Row:** Switches automatically to semantic danger fill and border when highlighted, upgrading to a full `2 u` high-contrast danger ink contour on keyboard focus.
-
----
+- **Highlighted / Active Pointer Row:** Subtle accent tint ($2^{-n} = 12.5\%$ accent into `Surface 3`) paired with a `1 u` inset superellipse contour at `50%` (`1/2`) `accent-focus`. This `50%` contour reinforces pointer hover only; it is not a focus contour and never replaces the state tint or non-chromatic selection mark.
+- **Keyboard Focus:** Full APCA-verified `2 u` `accent-focus` inset superellipse contour drawn inside the row's existing footprint with zero layout shift.
+- **Destructive Row:** Switches to semantic danger fill and border on highlight, stepping up to a full `2 u` high-contrast danger contour on keyboard focus.
 
 ## Keyboard Topology and Focus Management
 
-Every interactive capability reachable by pointer or touch MUST be equally operable by keyboard alone, following three structural laws:
+Every pointer or touch capability MUST be fully operable by keyboard alone under three structural rules:
 
-1. **Landmark Architecture:** Every screen exposes clear semantic landmarks (primary navigation, main workspace, complementary inspector, search, footer) so assistive technology users can jump directly across regions without linear tabbing.
-2. **Roving Focus for Composite Widgets:** Multi-item composite widgets (`Calendar` grids, `TreeView` hierarchies, interactive `DataTable` grids including header controls, `Tabs`, `RadioGroup`, `Toolbar`, `Menubar`, and `ToggleGroup`) expose **exactly one tab stop** in the page's outer `Tab` sequence. Once inside the widget, directional arrow keys, `Home`/`End`, and `PageUp`/`PageDown` move focus across items (crossing month boundaries in calendars and parent-child levels in trees) without forcing users to press `Tab` dozens of times across dense screens.
-   - A semantic table is not a grid. Read-only cells add no tab stops. Independent header controls retain natural Tab order; if rows form a roving group, the body adds exactly one stop. In an editable grid, entering edit mode transfers focus to the editor and leaving it restores cell navigation.
+1. **Landmark Architecture:** Expose semantic landmarks (primary navigation, main workspace, complementary inspector, search, footer) so assistive technology users can jump directly across regions.
+2. **Roving Focus for Composite Widgets:** Multi-item composite widgets (`Calendar` grids, `TreeView` hierarchies, interactive `DataTable` grids exposed as `role="grid"` including header controls, `Tabs`, `RadioGroup`, `Toolbar`, `Menubar`, and `ToggleGroup`) expose **exactly one tab stop** in the page's outer `Tab` sequence. Inside the widget, arrow keys, `Home`/`End`, and `PageUp`/`PageDown` move focus across items (including across calendar months and tree levels).
+   - A semantic table (`role="table"`) is not an interactive grid. Read-only cells add no tab stops; independent header controls stay in natural Tab order, and if rows form a roving group, the body adds exactly one stop. In an editable grid, entering edit mode moves focus into the editor and leaving restores cell navigation.
 3. **Deterministic Overlay Lifecycle:**
-   - Opening a modal dialog, drawer, or command palette moves focus into the overlay and **traps keyboard focus** inside it while marking background content inert.
-   - Pressing `Escape` (or activating an explicit dismiss control) closes the topmost overlay layer and **returns focus to the exact control that opened it**. If that control was removed, use the nearest surviving logical sibling or section heading. The non-modal ephemeral `Toast` is exempt from this return rule ([Overlays and Depth](../06-patterns/overlays-and-depth.md)): it restores the previous working focus, falling back into the topmost modal only when that target is no longer focusable and a modal is open; no focus fallback is guaranteed when no modal is open.
-   - Visually collapsed or off-screen controls (such as folded navigation slots or collapsed accordion/tree subtrees) MUST be marked non-focusable and hidden from the accessibility tree so keyboard focus never vanishes into invisible space.
-
----
+   - Opening a modal dialog, drawer, or command palette moves focus inside, **traps keyboard focus**, and marks background content inert.
+   - `Escape` dismisses only the topmost layer. Follow [Overlays and Depth](../06-patterns/overlays-and-depth.md) for focus handling: leave focus untouched when the layer never took focus, return to the trigger when it did, honor deliberate transfers, and apply the separate `Toast` rule.
+   - Collapsed controls (folded navigation slots, collapsed accordion or tree subtrees) MUST be non-focusable and hidden from the accessibility tree. Scrollable content stays focusable and MUST scroll into view on focus.
 
 ## Semantic Contracts and Screen-Reader Clarity
 
-- **Automatic Field Association:** Every input control MUST bind programmatically to its visible label, optional helper description, and live validation error announcement. Activating a field label focuses its control reliably; invalid states expose explicit machine-readable invalidity and bind directly to the corrective error text.
-- **Live Announcements Without Interruption:** Non-critical status updates (toast confirmations, background saves, filter result counts) announce politely once the user's current utterance finishes; critical errors and security alerts announce assertively.
-- **Readable Names Matching Visible Labels:** For voice-control users, every button or link's programmatic accessible name MUST begin with or contain its exact visible label text.
-- **Clean Structural Data:** Tables expose explicit column/row header scopes and sort direction (`ascending`, `descending`, `none`); calendar grid cells announce complete human-readable dates rather than bare numerals (`"15"`).
-
----
+- **Automatic Field Association:** Bind every input programmatically to its visible label, optional description, and live validation error. Activating a label focuses its input reliably, and invalid states expose machine-readable invalidity linked to corrective text.
+- **Polite vs. Assertive Live Regions:** Announce routine status updates (toast confirmations, saves, filter counts) politely once the current speech finishes; announce critical errors and security alerts assertively.
+- **Label-Name Alignment:** For voice control, every button or link's programmatic accessible name MUST begin with or contain its exact visible label.
+- **Structured Data Semantics:** Tables expose column/row header scopes and sort state (`ascending`, `descending`, `none`); calendar cells announce full human-readable dates instead of bare day numbers (`"15"`).
 
 ## User-Preference Adaptation Invariants
 
-An accessible interface yields immediately to the person's declared sensory and motor needs:
-
 | User Preference | Mandatory Monolith Response |
 | :--- | :--- |
-| **Reduced Motion** | Suppress all spatial translation, scale zoom, spring bounce, and rubber-band deflection; resolve to immediate state change (completion callbacks preserved per binding, see [Web and React Binding](../07-bindings/web-and-react.md)) or gentle zero-displacement opacity fades |
-| **Reduced Transparency** | Replace all Clear and Frosted optical glass with opaque `Surface 2` (or `Surface 3` when nested), disabling backdrop blur/refraction while preserving elevation shadows and crisp borders |
-| **Increased Contrast** | Raise primary text toward $\|L_c\| \ge 90$, strengthen subtle structural borders to $\|L_c\| \ge 45$, and replace translucent state tints with crisp high-contrast contours |
-| **Forced Colors / System Palette** | Defer surface, ink, and focus colors to system semantic palette tokens while preserving `2 u` focus contour geometry so focus never disappears |
-| **Text / Angular Magnification (up to `200%`)** | All layouts MUST reflow without horizontal overflow or overlapping baselines, because reading measures (`ch`), line boxes, and container-local $t(W)$ adapt directly to enlarged type |
-
----
+| **Reduced Motion** | Suppress all spatial translation, scale zoom, spring bounce, and rubber-band deflection; resolve with no visible interpolated motion or via gentle zero-displacement opacity fades while keeping completion callbacks active (bindings document any sub-frame callback-preservation duration in Part VII, [Binding Contract](../07-bindings/binding-contract.md) and [Web and React Binding](../07-bindings/web-and-react.md)) |
+| **Reduced Transparency** | Collapse Clear and Frosted optical glass to opaque `Surface 2` (or `Surface 3` when nested) with blur and refraction disabled while keeping shadows and borders; platforms lacking a native query MUST provide an explicit application toggle producing the same opaque collapse |
+| **Increased Contrast** | Raise primary text toward $\|L_c\| \ge 90$, raise subtle borders to $\|L_c\| \ge 45$, and reinforce translucent state tints with crisp high-contrast contours |
+| **Forced Colors / System Palette** | Defer surface, ink, and focus colors to system semantic tokens while preserving `2 u` focus contour geometry |
+| **Text / Angular Magnification (up to `200%`)** | Reflow layouts without horizontal document overflow or colliding baselines: cap reading measures at available width, scale line boxes, re-evaluate intrinsic grids, and let text-bearing controls grow vertically (`min-height`). Confine any unavoidable 2D scroll inside the affected widget while keeping $t(W)$ container-width driven. |
 
 ## Related
 

@@ -1,66 +1,56 @@
 # Data Visualization
 
-Charts encode quantitative values for rapid perceptual comparison. Poorly encoded charts distort proportions, force eyes to jump between bars and legends, and collapse for color-vision-deficient readers. Monolith grounds visual data encoding in **Cleveland & McGill (1984)**, **Tufte (1983)**, **Shneiderman (1996)**, and **OKLCH perceptual uniformity**.
-
----
+Charts encode numbers for rapid visual comparison. Monolith grounds data visualization in **Cleveland & McGill (1984)**, **Tufte (1983)**, **Shneiderman (1996)**, and perceptually balanced **OKLCH** color palettes.
 
 ## Cleveland–McGill Perceptual Accuracy Hierarchy
 
-William Cleveland and Robert McGill (1984) proved experimentally that human accuracy in decoding numerical magnitude varies sharply across visual channels. Always encode the **most important quantitative variable** using the highest-ranking channel available:
+Human accuracy in reading quantitative values drops sharply from position down to color shading (Cleveland & McGill, 1984). Encode the primary quantitative metric on the highest-ranking visual channel available:
 
 | Accuracy Rank | Elementary Perceptual Task | Recommended Chart Forms | Precision Guidance |
 | :---: | :--- | :--- | :--- |
-| **1 (Highest)** | **Position along a common aligned scale** | Dot plots, aligned bar charts, line charts, scatter plots | Default choice for primary quantitative comparison |
-| **2** | **Position along non-aligned identical scales** | Small multiples (Tufte, 1983), stacked panels | Ideal for comparing trends across many categories without line tangling |
-| **3** | **Length, direction, and angle / slope** | Horizontal bars, sparklines, slope graphs | Strong for part-to-whole bars and rate-of-change; avoid pie charts for $> 3$ slices or close comparisons |
+| **1 (Highest)** | **Position along a common aligned scale** | Dot plots, aligned bar charts, line charts, scatter plots | Default for primary quantitative comparison |
+| **2** | **Position along non-aligned identical scales** | Small multiples (Tufte, 1983), stacked panels | Best for comparing trends across many categories without overlapping lines |
+| **3** | **Length, direction, and angle / slope** | Horizontal bars, sparklines, slope graphs | Strong for part-to-whole bars and rate of change; avoid pie charts past `3` slices or close comparisons |
 | **4** | **Area** | Bubble plots, treemaps | MUST scale circle **area** (radius $\propto \sqrt{v}$), NEVER radius linearly with value (which squares visual error) |
-| **5** | **Volume and curvature** | 3D charts | **Prohibited** for 2D analytical data; perspective foreshortening corrupts human estimation |
-| **6 (Lowest)** | **Shading and color saturation** | Heatmaps, choropleth maps | Reserve for spatial density matrices where position is already occupied by geography or grid axes |
+| **5** | **Volume and curvature** | 3D charts | **Prohibited** for 2D analytical data; perspective foreshortening distorts estimation |
+| **6 (Lowest)** | **Shading and color saturation** | Heatmaps, choropleth maps | Reserve for density matrices where geography or grid axes already occupy position |
 
 ### Honesty of Scales and Baselines
-- **Bar and area charts MUST start their quantitative axis at `0`.** Truncating a bar chart's baseline exaggerates minor differences visually into dramatic cliffs.
-- **Line charts and scatter plots** focusing on subtle variance around a high mean (such as body temperature or stock spreads) MAY use a non-zero baseline ONLY when the axis clearly shows the actual numeric range and omits filled area beneath the line (preventing false area comparison).
-
----
+- **Bar and area charts MUST start their quantitative axis at `0`.** Truncated baselines exaggerate small differences into misleading cliffs.
+- **Line charts and scatter plots** examining tight variance around a high mean (such as body temperature or yield spreads) MAY use a non-zero baseline only when axis bounds are labeled clearly and no filled area sits beneath the line.
 
 ## Tufte's Data-Ink Ratio and Small Multiples
 
-Edward Tufte (1983) defined the **Data-Ink Ratio** as the fraction of a graphic's ink devoted to non-redundant data representation:
+Maximize the **Data-Ink Ratio** (Tufte, 1983), the share of graphic ink devoted to non-redundant data:
 
 $$\text{Data-Ink Ratio} = \frac{\text{Data-Ink}}{\text{Total Graphic Ink}}$$
 
-Monolith maximizes data-ink clarity through four visual laws:
-
-1. **Subdued Structural Chrome:** Gridlines, axis ticks, and reference baselines SHOULD stay quiet (subtle structural border contrast, `|Lc| ~15–25`) so data marks (`|Lc| >= 45–75`) hold clear foreground emphasis. Omit heavy outer chart boxes, drop shadows behind bars, and decorative background fills.
-2. **Direct Labeling Over Distant Legends:** Searching back and forth between a color key at the bottom and five lines inside the plot wastes working memory and forces repetitive saccades. Label series **directly beside line endpoints or bar ends** wherever space allows; reserve legends for dense multi-series scatter plots, maps, or narrow hosts (`<= 480 u`) and crowded endpoints where direct labels cannot fit without colliding, falling back to a wrapped legend row below the axis pairing series color with its non-chromatic line pattern (`LineChart`, `AreaChart`), and staggering adjacent bar value labels vertically when needed (`BarChart`).
-3. **Small Multiples Over Spaghetti Plots:** Once a single line chart exceeds **4–5 overlapping series** (crossing Cowan's $4 \pm 1$ visual tracking ceiling), split the data into a synchronized `BentoGrid` of **Small Multiples** sharing identical axes and scales so the eye compares shape and trend instantly without tangled crossings.
-4. **Visual Information-Seeking Flow (Shneiderman, 1996):** Complex analytical views SHOULD follow *"Overview first, zoom and filter, then details-on-demand"*: present the macro distribution immediately, enable fluid brush/filter narrowing, and surface exact `tabular-nums` values via `≤ 30 ms` interactive crosshairs or contextual popovers on inspection.
-
----
+1. **Subdued Structural Chrome:** Keep gridlines, axis ticks, and reference baselines quiet (`|Lc| ~15–25`) so series strokes, categorical bars, and high-magnitude ramp endpoints (`|Lc| >= 45–75`) hold foreground priority. (Low-magnitude cells on sequential heatmaps and choropleths intentionally sit near the canvas ground along the lightness ramp.) Omit outer chart boxes, bar drop shadows, and decorative fills.
+2. **Direct Labeling Over Distant Legends:** Place series labels directly beside line endpoints or bar ends whenever space allows, avoiding repeated eye jumps to a separate legend. Fall back to a wrapped legend row below the axis pairing color with non-chromatic line pattern (`LineChart`, `AreaChart`) on dense scatter plots, maps, narrow hosts (`<= 480 u`), or colliding endpoints; stagger adjacent `BarChart` value labels vertically when needed.
+3. **Small Multiples Over Spaghetti Plots:** Split overlapping line charts into a synchronized `BentoGrid` of **Small Multiples** sharing identical axes once series count exceeds **4–5** (Cowan's $4 \pm 1$ visual tracking ceiling).
+4. **Information-Seeking Flow (Shneiderman, 1996):** Follow *"Overview first, zoom and filter, then details-on-demand"*: show the macro distribution first, support fluid filtering, and reveal exact `tabular-nums` values on demand via `≤ 30 ms` crosshairs or contextual readouts.
 
 ## OKLCH Perceptual Chart Palettes and CVD Safety
 
-Standard RGB chart palettes suffer severe perceptual imbalance: bright yellow appears nearly invisible on light canvases while deep blue looks heavy and dominant, biasing viewers toward visually louder series regardless of actual data magnitude.
+Standard RGB palettes skew visual attention toward naturally luminous hues (bright yellow vanishes on light grounds while deep blue dominates). Monolith builds three OKLCH palette families with balanced perceptual weight and color-vision-deficiency (CVD) safety:
 
-Monolith derives three strict OKLCH palette families:
+### 1. Categorical Palettes (Max `6` Active Hues)
+- **Design rule:** Lock all categorical hues to harmonized lightness (`L ≈ 0.715` dark, `L ≈ 0.54` light) meeting APCA $|L_c| \ge 45$ on `Surface 2`. Overlapping line plots still split into Small Multiples past `4–5` series; the `6`-hue limit covers discrete bars and synchronized small multiples without repeating colors. Space hues clear of red-green confusion zones (`[12°, 35°]` vs. `[125°, 165°]`) and pair every series with a non-chromatic channel (dash pattern, marker shape, or direct label).
+- **Reference parameters:** Across `360°`, the minimum sRGB gamut chroma limits round to `0.092` (light) and `0.122` (dark); compute exact gamut limits at each hue and verify contrast on the emitted color. Canonical CVD-safe anchors (`252°, 76°, 192°, 334°, 42°, 294°`) target chroma `0.132` (dark) and `0.138` (light), clamped to `0.94 × C_max,sRGB` ([Constant Provenance Ledger](../07-bindings/bibliography.md)).
 
-1. **Categorical Palettes (Distinct Unordered Series, Max `6` Active Hues):**
-   - Lock all categorical series to **harmonized perceptual lightness** (`L ≈ 0.715` on dark surfaces, `L ≈ 0.54` on light surfaces) and balanced chroma so every series carries equal visual weight and satisfies APCA $|L_c| \ge 45$ across all `360°` of hue against `Surface 2`.
-   - Space hue angles deliberately away from red-green deuteranopia/protanopia confusion lines, and **pair every color-coded series with a secondary non-chromatic channel** (line dash pattern, distinct point marker geometry, or direct end label) so meaning survives monochrome printing and full color-vision deficiency.
-2. **Sequential Ramps (Ordered Low $\to$ High Magnitude):**
-   - Vary strictly monotonically along OKLCH lightness $L$ (optionally drifting across adjacent analogous hues). **Rainbow / Jet multi-hue colormaps are forbidden**, as luminance reversals inside rainbow bands create illusory visual Mach edges where no data threshold exists.
-3. **Diverging Ramps (Deviation Around a Meaningful Zero or Target):**
-   - Anchor the neutral midpoint to `Surface 2 / 3` and branch symmetrically in OKLCH lightness toward two clearly separated hues (positive vs. negative).
+### 2. Sequential Ramps (Ordered Low $\to$ High Magnitude)
+- **Design rule:** Step strictly monotonically in OKLCH lightness $L$ from `0.30 -> 0.86` (dark) and `0.86 -> 0.30` (light). **Rainbow / Jet colormaps are forbidden**, since luminance reversals create false visual boundaries.
+- **Reference parameters:** Bound analogous hue drift to `<= 90°` total span (default `-28°` from `252°`), targeting chroma `0.135` scaled by the sequential floor envelope `0.58 + 0.42·sin(πL)` and clamped to `0.94 × C_max,sRGB` so endpoint stops keep hue identity.
 
----
+### 3. Diverging Ramps (Deviation Around Zero or Target)
+- **Design rule:** Anchor the neutral midpoint at `Surface 3` (`C <= 0.010`, matching [Color and Perception](../03-physics/color-and-perception.md)) and branch symmetrically in lightness toward `L = 0.74` (dark) or `L = 0.44` (light) along two separated CVD-safe hues.
+- **Reference parameters:** Default endpoints pair `42°` (negative) and `248°` (positive) at target chroma `0.14`, clamped to `0.94 × C_max,sRGB`.
 
 ## Precision Interaction and Universal Accessibility
 
-- **Live inspection:** Hovering, clicking, or tapping with touch/pen on a chart selects the nearest data point and moves a `1 u` vertical crosshair tracking pointer position within `≤ 30 ms`, displaying aligned `tabular-nums` values in a compact floating readout that flips away from viewport edges and finger contact patches (occlusion-safe).
-- **Live telemetry discipline:** Real-time streaming charts update without triggering distracting whole-axis scale jitter on every tick; dampen axis rescaling gently and provide a visible **Pause / Resume** control for any continuously animating stream (WCAG 2.2.2).
-- **Keyboard and Screen-Reader Parity:** Every interactive chart MUST be keyboard-focusable (`Left/Right` arrows step across data points, `Up/Down` switch series, announcing exact label and value live), provide a concise plain-language summary of the primary trend, and offer a one-action switch to an accessible **`DataTable`** representation of the underlying dataset.
-
----
+- **Live inspection:** Hovering, clicking, or tapping selects the nearest data point and tracks a `1 u` vertical crosshair within `≤ 30 ms`, displaying aligned `tabular-nums` values in a floating readout that flips clear of viewport edges and touch contact points.
+- **Live telemetry discipline:** Dampen automatic axis rescaling on streaming charts so ticks do not jitter continuously, and include a visible **Pause / Resume** control for live animated streams (WCAG 2.2.2).
+- **Keyboard and Screen-Reader Parity:** Every interactive chart MUST be keyboard-focusable (`Left/Right` arrows step across points, `Up/Down` switch series, announcing label and value live), include a concise plain-language trend summary, and provide a one-action switch to an accessible **`DataTable`** view of the underlying data.
 
 ## Related
 

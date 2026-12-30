@@ -1,33 +1,31 @@
 # Typography and Reading
 
-Monolith grounds its typographic system in empirical reading science (angular print size, saccadic eye movement physiology, and lateral visual crowding) while deriving every size, line-height, and letter-spacing value from $M = 60$, $n = 3$, and $\gamma$ with zero fitted constants.
-
----
+Monolith derives every font size, line-height, and letter-spacing value from $M = 60$, $n = 3$, and $\gamma$ with zero fitted constants, bounded by four empirical limits of human reading: angular print size, saccadic return sweeps, column measure, and lateral letter crowding.
 
 ## Vision Science of Reading
 
-Four peer-reviewed physiological limits establish the boundaries that all Monolith typography MUST obey:
+Four peer-reviewed limits govern how Monolith sizes and sets text:
 
-1. **Fluent Angular Range and Critical Print Size (Legge & Bigelow, 2011):** Continuous adult reading maintains peak speed across a tenfold angular band of lowercase x-heights spanning **$0.2^\circ$ (`12'`) to $2.0^\circ$ (`120'`)**. Below the **Critical Print Size (CPS $\approx 0.2^\circ$)**, reading speed falls sharply.
-2. **Electronic Display Acuity (ISO 9241-303):** Character height on electronic displays MUST subtend at least **$16'$** ($0.267^\circ$) for reliable legibility, with a preferred comfortable range of **$20'$ to $22'$** ($0.333^\circ$–$0.367^\circ$). Under Monolith's foveolar unit ($1\text{ u} = 1.25'$), Editorial body text (`15.00 u` to `16.88 u`) spans **$18.75'$ to $21.1'$** em-height. This range only partially overlaps the preferred band. Verify character height using the actual font metrics; the em size alone does not establish compliance.
-3. **Saccades, Fixations, and Perceptual Span (Rayner, 1998):** Skilled readers execute ballistic **saccades** (`20–35 ms`, spanning `7–9` characters during which visual intake is suppressed) separated by **fixations** (`200–250 ms`). In left-to-right alphabetic scripts, the effective **perceptual span** is asymmetric (`3–4` characters left of fixation and `14–15` characters right; word identification up to `7–8` characters right, coarse word-length geometry beyond). Separately, classic typographic practice and screen-reading studies (Tinker, 1963; Dyson, 2004; Bringhurst, 2012) place comfortable prose columns at **`60–72 ch`**: shorter lines force frequent return sweeps, while longer lines make it harder for the return-sweep saccade to locate the start of the next line.
-4. **Lateral Crowding (Bouma, 1970; Pelli & Tillman, 2008):** Letter recognition degrades sharply when adjacent glyphs encroach within critical lateral spacing (**Bouma's Law**). Crowding becomes severe at small angular sizes near the legibility floor, requiring positive inter-letter tracking, whereas large display headlines suffer excess relative inter-glyph air and require subtle negative tracking to preserve word-shape cohesion.
-
----
+1. **Fluent Angular Range and Critical Print Size (Legge & Bigelow, 2011):** Adult reading holds peak speed across lowercase x-heights from **$0.2^\circ$ (`12'`) to $2.0^\circ$ (`120'`)**. Below the **Critical Print Size (CPS $\approx 0.2^\circ$)**, reading speed falls sharply.
+2. **Electronic Display Acuity (ISO 9241-303):** Measured uppercase (cap) height SHOULD subtend at least **$16'$** ($0.267^\circ$), with **$20'$–$22'$** ($0.333^\circ$–$0.367^\circ$) preferred for comfortable reading. Formal ISO 9241-303 conformance requires measuring actual glyph heights in the deployed font at the real viewing distance; em size alone never establishes compliance:
+   - **At the `711.2 mm` desktop reference (`1 u = 1.25'`, within `2.3%` of `1 CSS px` at `1.278'`):** Editorial body text (`15.00 u`–`16.88 u`) spans **$18.75'$–$21.1'$** em-height, producing `~13.5'–15.2'` cap-height and `~9.4'–11.6'` x-height in standard Latin faces (`cap/em ≈ 0.72`, `x-height/em ≈ 0.50–0.55`).
+   - **At typical desk distance (`~500–550 mm`, where unscaled desktop `1 u` subtends `~1.65'–1.82'`):** Those same `15.00–16.88 u` sizes reach `~17.8'–22.1'` cap-height and `~12.4'–16.9'` x-height, clearing both ISO 9241-303 and the `12'` CPS.
+3. **Saccades, Fixations, and Comfortable Measure (Rayner, 1998; Tinker, 1963; Dyson, 2004; Bringhurst, 2012):** Skilled readers advance in ballistic **saccades** (`20–35 ms`, `7–9` characters) separated by **fixations** (`200–250 ms`). In left-to-right alphabetic scripts, the **perceptual span** extends `3–4` characters left of fixation and `14–15` characters right (word identification up to `7–8` characters right, coarse word-length cues beyond). Print and screen-reading studies place comfortable single-column prose at **`60–72 ch`**: shorter lines trigger excessive return sweeps, while wider lines make it harder to land accurately on the start of the next line.
+4. **Lateral Crowding (Bouma, 1970; Pelli & Tillman, 2008):** Letter recognition degrades once neighboring glyphs enter critical lateral spacing (**Bouma's Law**). Crowding intensifies near the legibility floor, requiring positive letter-spacing on small labels, whereas large display headings need subtle negative tracking to keep word shapes cohesive.
 
 ## Modular Fluid Typographic Ladder
 
-Every typographic step $k$ computes its size $s(k, t)$ from the active profile's body size $B(t)$ and geometric step ratio $r(t)$ evaluated at container progress $t = t(W) \in [0, 1]$ ([Adaptation and Density](../01-axioms/adaptation-and-density.md)):
+Choose text roles by **step** (`-1` for metadata through `+5` for hero titles). Each step scales smoothly from its container's progress $t = t(W) \in [0, 1]$ using the active profile's body size $B(t)$ and step ratio $r(t)$ ([Adaptation and Density](../01-axioms/adaptation-and-density.md)):
 
 $$s(k, t) = \begin{cases} B(t) \cdot r(t)^k & \text{if } k \ge 0 \\[6pt] \max\!\left(\dfrac{M}{5},\; \dfrac{B(t)}{r_{\text{neg}}^{-k}}\right) & \text{if } k < 0 \end{cases}$$
 
-where:
-- **Legibility floor:** $s_{\min} = M / 5 = 12.00\text{ u}$ (`15.0'` em-height). No readable prose, caption, metadata, or label MAY drop below $12\text{ u}$. This logical floor does not override the separate character-height requirement. If a measured font/display combination fails, change the face or increase the effective reading scale; do not certify the combination from the nominal ladder.
-- **Negative-step stability:** Dividing negative steps ($k < 0$) by the wide desktop ratio $r(1) = \gamma \approx 1.420$ would cause labels to shrink as containers widen ($16.88 / 1.420 = 11.89 < 12.59$). Fixing the divisor at the narrow base ratio $r_{\text{neg}} = r(0)$ ($\sqrt{\gamma}$ in Editorial, $\gamma^{1/4}$ in Dense) makes each negative step non-decreasing as the container widens. A step remains constant while the legibility floor or a width clamp is active.
+- **Invariant legibility floor ($s_{\min} = M / 5 = 12.00\text{ u}$):** No readable prose, caption, metadata, or label MAY drop below $12\text{ u}$ (`15.0'` em-height at $1.25'/\text{u}$).
+- **Glyph-metric verification note:** The `12.00 u` floor is a logical size minimum, not a glyph measurement. Deployments claiming formal ISO 9241-303 or CPS compliance at a fixed distance MUST measure actual cap-height and x-height for the deployed typeface. At `711.2 mm` (`1 u = 1.25'`), Editorial body prose promoted to `step +1` (`>= 17.87 u`) clears `16'` cap-height for `cap/em ≈ 0.72` faces; faces with `x-height/em ≈ 0.50` need `step +2` (`>= 21.30 u`), a larger root scale, or a taller x-height face to clear the `12'` CPS across all container widths.
+- **Negative-step stability:** Dividing negative steps ($k < 0$) by the growing fluid ratio $r(t)$ (`1.192` to `1.420` in Editorial) would shrink captions on wider containers (`12.59 u` down to `11.89 u`). Fixing the divisor at the narrow base ratio $r_{\text{neg}} = r(0)$ ($\sqrt{\gamma}$ in Editorial, $\gamma^{1/4}$ in Dense) keeps negative steps non-decreasing as containers widen, holding constant only when the `12.00 u` floor or a width clamp binds.
 
 ### Complete Computed Typographic Scale
 
-Because of the Modular Shift Law ($B_{\text{dense}} = B_{\text{ed}} / \sqrt{\gamma}$, $r_{\text{dense}} = \sqrt{r_{\text{ed}}}$), at $360\text{ u}$, Dense `+2` equals Editorial `0` (`15.00 u`) and Dense `+4` equals Editorial `+1` (`17.87 u`); at $1440\text{ u}$, Dense `+1` equals Editorial `0` (`16.88 u`), Dense `+3` equals Editorial `+1` (`23.96 u`), and Dense `+5` equals Editorial `+2` (`34.01 u`).
+Under the Modular Shift Law ($B_{\text{dense}} = B_{\text{ed}} / \sqrt{\gamma}$, $r_{\text{dense}} = \sqrt{r_{\text{ed}}}$), Dense steps align with Editorial at both range endpoints: at `360 u`, Dense `+2` matches Editorial `0` (`15.00 u`) and Dense `+4` matches Editorial `+1` (`17.87 u`); at `1440 u`, Dense `+1` matches Editorial `0` (`16.88 u`), Dense `+3` matches Editorial `+1` (`23.96 u`), and Dense `+5` matches Editorial `+2` (`34.01 u`).
 
 | Step $k$ | Editorial `360 u` | Editorial `900 u` | Editorial `1440 u` | Dense `360 u` | Dense `900 u` | Dense `1440 u` | Semantic Role |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -41,29 +39,27 @@ Because of the Modular Shift Law ($B_{\text{dense}} = B_{\text{ed}} / \sqrt{\gam
 
 *\*Clamped by the invariant legibility floor $M / 5 = 12.00\text{ u}$.*
 
----
-
 ## Zero-Constant Inverse Continuity (Line-Height and Tracking)
 
-Both line-height and letter-spacing vary inversely with font size $s$, derived from $M = 60$ and $n = 3$ with zero empirical curve-fit numbers:
+Small text needs looser leading and slightly open letter-spacing; large display type needs tighter leading and gentle negative tracking. Monolith computes both automatically from font size $s$ using only $M = 60$ and $n = 3$.
 
 ### Optical Line-Height Law
 
-To prevent return-sweep line confusion (Rayner, 1998), every line requires its own body height (`1.0 · s`) plus a constant minimum optical inter-line channel equal to one binary-depth division of the base measure, $M / 2^n = 60 / 8 = 7.5\text{ u}$ (identical to Editorial's `tight` spacing step $0.5 B_0$):
+Every flowing line receives its own body height (`1.0 · s`) plus a fixed optical inter-line channel of $M / 2^n = 60 / 8 = 7.5\text{ u}$ (matching Editorial's `tight` spacing step $0.5 B_0$) so return sweeps land cleanly on the next baseline (Rayner, 1998):
 
 $$\operatorname{lineHeight}(s) = 1 + \frac{M / 2^n}{s} = 1 + \frac{7.5}{s}$$
 
 $$\operatorname{lineBox}(s) = s \cdot \operatorname{lineHeight}(s) = s + \frac{M}{2^n}$$
 
-At base body size $s = B_0 = 15\text{ u}$, line-height resolves to **`1.500` exact** (`lineBox = 22.50 u`). At small label sizes (`12 u`), leading opens generously (`1.625`) to prevent ascender-descender crowding; at large display headlines (`72–96 u`), leading tightens (`1.104–1.078`) so multi-line headlines stay cohesive without colliding. Because the absolute channel $M / 2^n = 7.5\text{ u}$ never drops to zero, diacritic-rich scripts (such as Turkish uppercase diacritics, Vietnamese, or stacked Arabic marks) retain vertical clearance above the em box; display headlines MUST NOT compress leading below this optical floor (such as `1.02`).
+At `15 u` body text, line-height lands on **`1.500` exact** (`lineBox = 22.50 u`). At `12 u` it opens to `1.625`; at `72–96 u` it tightens to `1.104–1.078`. Treat the computed line box as an optical floor: verify descenders, stacked diacritics, and fallback faces on deployed fonts, and increase the line box if glyphs collide or clip. Display headings MUST NOT tighten leading below this floor.
 
 ### Bouma-Balanced Letter-Spacing (Tracking) Law
 
-Relative letter-spacing centers at zero at the canonical body reference $B_0 = M / 4 = 15\text{ u}$ and scales by the inverse cubic quantum $\Delta_0 = \frac{1}{n \cdot 2^n} = \frac{1}{24}$:
+Tracking centers at zero on the canonical body reference $B_0 = M / 4 = 15\text{ u}$ and scales by the inverse cubic quantum $\Delta_0 = \frac{1}{n \cdot 2^n} = \frac{1}{24}$:
 
 $$\operatorname{tracking}(s) = \frac{1}{n \cdot 2^n}\left(\frac{M / 4}{s} - 1\right) = \frac{1}{24}\left(\frac{15}{s} - 1\right)\;\text{em}$$
 
-Below $15\text{ u}$, tracking becomes strictly positive to counter Bouma crowding; above $15\text{ u}$, tracking tightens toward an asymptotic floor of $-1/24 \approx -0.0417\text{ em}$, keeping display typography optically solid.
+Below `15 u`, tracking opens to counter Bouma crowding. Above `15 u`, tracking tightens asymptotically toward $-1/24 \approx -0.0417\text{ em}$ so display headlines stay visually cohesive.
 
 | Font Size $s$ | Line-Height $\operatorname{lineHeight}(s)$ | Line Box $\operatorname{lineBox}(s)$ | Letter-Spacing $\operatorname{tracking}(s)$ |
 | :---: | :---: | :---: | :---: |
@@ -78,41 +74,36 @@ Below $15\text{ u}$, tracking becomes strictly positive to counter Bouma crowdin
 | `72.00 u` | `1.104` | `79.50 u` | `-0.0330 em` |
 | `96.00 u` | `1.078` | `103.50 u` | `-0.0352 em` |
 
----
-
 ## Control Typography Stability ($t = 0$ Lock and Single-Line Rhythm)
 
-Narrative headings and editorial prose expand across wide containers to anchor visual hierarchy. Interactive controls (buttons, text inputs, selects, menus, tabs, tree rows), however, bind to fixed ergonomic heights ([Rhythm and Spacing](rhythm-and-spacing.md)). Allowing control text to expand with container width would cause labels to overflow compact fields on wide displays.
+Headings and prose scale with container width, whereas buttons, inputs, selects, menus, tabs, and tree rows hold fixed ergonomic heights ([Rhythm and Spacing](rhythm-and-spacing.md)). Letting control labels expand on wide screens would crowd or clip compact fields.
 
-Therefore, **all interactive control typography MUST obey two stability rules**:
+All interactive control typography therefore follows two rules:
 
-1. **Resolve size at $t = 0$:** Primary control labels and field values lock to $B(0)$, and secondary helper captions lock to $s(-1, 0)$ independent of container width:
+1. **Resolve size at $t = 0$:** Primary control labels and field values lock to $B(0)$, and secondary helper captions lock to $s(-1, 0)$ regardless of container width:
    - **Editorial controls:** `15.00 u` primary label / input value, `12.59 u` helper or caption.
    - **Dense controls:** `12.59 u` primary label / input value, `12.00 u` helper or caption.
-2. **Single-line controls use `lineHeight = 1.0`:** The optical return-sweep formula $\operatorname{lineHeight}(s) = 1 + (M/2^n)/s$ governs **multi-line flowing text** (prose, headings, descriptions, multi-line textareas) where the eye must track across consecutive baselines. Single-line chrome (compact badges `xs = 20 u`, chips, buttons, and single-line inputs `Dense sm = 24 u`) has no second baseline to return-sweep to and MUST resolve with `lineHeight = 1.0`, vertically centered inside its bounded control height so line boxes never clip against `1 u` borders.
-
----
+2. **Use `lineHeight = 1.0` on single-line chrome:** The optical return-sweep law $\operatorname{lineHeight}(s) = 1 + (M/2^n)/s$ applies to **multi-line flowing text** (prose, headings, descriptions, textareas). Single-line chrome (passive `xs = 20 u` badges, chips, buttons, and `Dense sm = 24 u` inputs) has no second baseline and MUST resolve at `lineHeight = 1.0`, centered vertically so glyphs never clip against `1 u` borders.
 
 ## Reading Measure, Numerals, and Multi-Script Integrity
 
 ### Reading Measure (`60–72 ch`)
-Long-form prose MUST constrain its horizontal column width to:
+For long-form prose, choose a target measure $T \in [60\text{ ch},\; 72\text{ ch}]$. Given available inline space $A$ after gutters and padding, the column MUST use:
 
-$$\text{measure} \in [60\text{ ch},\; 72\text{ ch}]$$
+$$T \in [60\text{ ch},\; 72\text{ ch}], \qquad \text{measure} = \min(A, T)$$
 
-stated in character advances (`ch`), never fixed units, so the optimal saccadic return sweep holds regardless of typeface or viewing distance. Data tables, code listings, media galleries, and canvas editors are content-bound and fill their allocated region; embedded prose paragraphs inside them retain the `[60 ch, 72 ch]` bound.
+Below `60 ch`, including under text magnification, prose wraps within $A$ without shrinking font size or triggering horizontal scroll. Data tables, code listings, media galleries, and canvas editors use their allocated region width; any embedded prose follows the same measure rule.
 
 ### Numeric and Tabular Discipline
-- **Tabular lining numerals (`tabular-nums`)** MUST be applied to all dynamic readouts, counters, timestamps, currency columns, and data tables so updating digits never induce horizontal jitter.
-- **Proportional numerals** are appropriate only inside running editorial prose.
+- Apply **tabular lining numerals (`tabular-nums`)** to all live readouts, counters, timestamps, currency columns, and data tables so updating digits never jitter horizontally.
+- Reserve **proportional numerals** for running editorial prose.
 
 ### Multi-Script and Bidirectional Adaptation
-The mathematical ladder and angular laws generalize across writing systems with three optical safeguards:
-- **Logographic scripts (CJK):** Because Chinese, Japanese, and Korean glyphs carry higher stroke density per em square and lack Latin descenders, perceptual span narrows to roughly `2–4` characters (Rayner, 1998). Optimal prose measure scales by character density to approximately `30–40` full-width characters (`~60–72` half-width advances), and negative display tracking MUST be disabled (`tracking >= 0`) to preserve glyph separation.
-- **Connected and diacritic-rich scripts (Arabic, Devanagari, Thai):** Inter-glyph letter-spacing MUST remain `0` for cursively connected scripts (such as Arabic) so ligatures never break; vertical clearance $M / 2^n$ accommodates stacked diacritics without vertical clipping.
-- **Bidirectional flow (RTL):** Horizontal alignment, reading-order margins, asymmetric splits, and directional motion mirror along the inline axis while preserving identical mathematical proportions.
+Three safeguards adapt the typographic rules across writing systems:
 
----
+- **Logographic scripts (CJK):** Higher stroke density per em square and absent Latin descenders narrow perceptual span to `2–4` characters (Rayner, 1998). Scale optimal prose measure to roughly `30–40` full-width characters (`~60–80` half-width advances) and disable negative display tracking (`tracking >= 0`).
+- **Connected and diacritic-rich scripts (Arabic, Devanagari, Thai):** Keep letter-spacing at `0` on cursively connected scripts so ligatures never break, and verify line-box clearance for stacked diacritics.
+- **Bidirectional flow (RTL):** Mirror horizontal alignment, logical margins, asymmetric splits, and directional motion along the inline axis while preserving identical mathematical proportions.
 
 ## Related
 

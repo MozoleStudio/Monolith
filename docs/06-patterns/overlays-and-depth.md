@@ -1,64 +1,56 @@
 # Overlays and Depth
 
-Elevated surfaces temporarily lift a focused task, choice set, or confirmation out of the base canvas without destroying the user's spatial orientation. Because overlays borrow visual depth from physical layers, every overlay MUST obey strict rules for **modality, material pass discipline, geometric isolation, focus containment, and scroll stability**.
-
----
+Overlays temporarily lift a focused choice, preview, or confirmation above the canvas without breaking spatial orientation. Every overlay follows five rules: lightest appropriate modality, single-active frosted pass, fresh geometric nesting root, deterministic focus handling, and zero-shift scroll locking.
 
 ## The Overlay Modality Spectrum
 
-Choose the lightest modality capable of completing the task without losing context ([Messaging and Interruption](../05-communication/messaging-and-interruption.md)):
+Pick the lightest overlay capable of completing the task without losing context ([Messaging and Interruption](../05-communication/messaging-and-interruption.md)):
 
 | Pattern | Modality | Material & Shadow | Dismissal Contract | Structural Role |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tooltip / HoverCard** | Non-modal, non-blocking | Frosted Glass, Level 2 (`10 u`) | Pointer exit, focus blur, or `Escape` | Brief label clarification or lightweight rich preview; never houses essential primary actions |
-| **Menu / Select / Combobox / Popover / DatePicker** | Transient light-dismiss | Frosted Glass, Level 2 (`10 u`) | Outside click/tap, item commit, or `Escape` | Anchored choice list, contextual actions, or compact inline editor |
-| **Drawer / Sheet** | Contextual modal or non-modal sheet | Frosted Glass, Level 3 (`20 u`) + $C^2$ scrim (when modal) | Outside click, explicit close, `Escape`, or hyperbolic rubber-band drag | Secondary workspace, filters, inspector, or detail view preserving awareness of the underlying canvas |
-| **Dialog / CommandPalette** | Blocking modal | Frosted Glass, Level 4 (`40 u`) + $C^2$ scrim | Explicit close, outside scrim click, or `Escape` | Focused creation flow, global keyboard command search, or self-contained subtask |
-| **AlertDialog** | Strict blocking modal | Frosted Glass, Level 4 (`40 u`) + $C^2$ scrim | Explicit button choice or `Escape` (scrim click MUST NOT dismiss silently) | Rare irreversible high-consequence confirmation |
-| **Toast** | Non-modal ephemeral | Frosted Glass, Level 3 (`20 u`) | Timed auto-dismiss (paused on hover/focus), explicit dismiss, or swipe | Brief confirmation or recoverable `Undo` notification |
+| **Tooltip / HoverCard** | Non-modal, non-blocking | Frosted Glass, Level 2 (`10 u`) | Pointer exit, focus blur, or `Escape` | Brief label hint or lightweight preview; never holds primary actions |
+| **Menu / Select / Combobox / Popover / DatePicker** | Transient light-dismiss | Frosted Glass, Level 2 (`10 u`) | Outside click/tap, item commit, or `Escape` | Anchored choice list, contextual menu, or compact inline editor |
+| **Drawer / Sheet** | Contextual modal or non-modal sheet | Frosted Glass, Level 3 (`20 u`) + $C^2$ scrim (when modal) | Outside click, explicit close, `Escape`, or rubber-band drag | Secondary workspace, filters, inspector, or detail view keeping canvas context |
+| **Dialog / CommandPalette** | Blocking modal | Frosted Glass, Level 4 (`40 u`) + $C^2$ scrim | Explicit close, outside scrim click, or `Escape` | Focused creation flow, command search, or self-contained subtask |
+| **AlertDialog** | Strict blocking modal | Frosted Glass, Level 4 (`40 u`) + $C^2$ scrim | Explicit button choice or `Escape` (scrim click MUST NOT dismiss) | Rare irreversible high-consequence confirmation |
+| **Toast** | Non-modal ephemeral | Frosted Glass, Level 3 (`20 u`) | Timed auto-dismiss (paused on hover/focus), explicit dismiss, `Escape`, or swipe | Brief confirmation or recoverable `Undo` notice |
 
----
+*Full-canvas navigation sheets sit at `Drawer` stacking rank (`3`) but step up to a Level 4 (`40 u`) shadow matching their full-viewport footprint ([Navigation and Orientation](navigation-and-orientation.md)).*
 
 ## Single-Active Optical Pass Enforcement
 
-By the **Single-Active Frosted Glass Law** ([Light, Materials, and Elevation](../03-physics/light-materials-and-elevation.md)):
+Following the **Single-Active Frosted Glass Law** ([Light, Materials, and Elevation](../03-physics/light-materials-and-elevation.md)):
 
-1. Any top-level overlay opening over solid `Surface 1` or `Surface 2` renders with **Frosted Readability Glass** (pre-softened backdrop + cubic meniscus perimeter refraction + neutral polarity frost veil).
-2. Any **nested overlay** (such as a `Select` listbox, `Combobox`, `DatePicker`, `DropdownMenu`, `Popover`, `Tooltip`, or `Toast` opening *inside or above* an already active Frosted Glass `Dialog`, `Drawer`, or `CommandPalette`) MUST step down automatically to **opaque `Surface 3`** with backdrop refraction disabled, preserving its assigned elevation shadow (`Level 2` or `Level 3`).
-3. Background dimming scrims behind modal overlays MUST use the Mach-band-free **$C^2$ radial attenuation profile** without adding a second blur pass behind a frosted panel.
-4. Frosted overlays MUST enter at full visual opacity (`opacity = 1`) with crisp short-distance directional settle (`ease-n3` or critically damped spring), never fading opacity from `0 -> 1` in a way that causes abrupt refraction pop-in on frame completion. Anchored popups (`DropdownMenu`, `ContextMenu`, `Menubar`, `NavigationMenu`, `Popover`, `HoverCard`, `Tooltip`, `SplitButton`, `Select`, `Combobox`, `MultiSelect`, `DatePicker`, `DateRangePicker`, `TimePicker`) enter over `dur-md` (`250 ms`) with short directional `translate` away from the trigger edge (mirroring on flipped placements and in RTL), whereas blocking modals (`Dialog`, `AlertDialog`, `CommandPalette`) enter over `dur-lg` (`325 ms`) using pure vertical `translate` with zero scale distortion (`scale: none`).
-
----
+1. **Top-level overlays** opening over solid `Surface 1` or `Surface 2` use **Frosted Readability Glass** (pre-softened backdrop, cubic meniscus rim refraction, and ground-matched frost veil).
+2. **Nested overlays** (`Select`, `Combobox`, `DatePicker`, `DropdownMenu`, `Popover`, `Tooltip`, or `Toast` opening inside or above an already frosted `Dialog`, `Drawer`, or `CommandPalette`) MUST step down automatically to **opaque `Surface 3`** with backdrop refraction disabled while keeping their assigned elevation shadow (`Level 2` or `Level 3`).
+3. **Blocking scrims** use the Mach-band-free **$C^2$ radial attenuation profile** and never stack a second backdrop blur behind a frosted modal.
+4. **Frame-0 opacity and settle:** Frosted overlays MUST enter at full opacity (`opacity = 1`) with a short directional settle. Anchored popups translate away from their trigger edge (mirroring on flipped placements and in RTL); blocking modals (`Dialog`, `AlertDialog`, `CommandPalette`) translate vertically with `scale: none`. Timed `ease-n3` entrances use `dur-md` (`250 ms`) for anchored popups and `dur-lg` (`325 ms`) for blocking modals; spring-driven settles follow [Motion and Kinematics](../03-physics/motion-and-kinematics.md). Reduced motion suppresses translation immediately in both paths.
 
 ## Geometric Context Isolation
 
-An overlay triggered from a button inside a tight concentric shell (for example, a dropdown opened from a compact button inside a floating navigation strip) detaches visually into its own elevated plane. Even though the overlay may logically belong to the trigger's parent hierarchy, **it MUST isolate its geometric nesting context**:
+An overlay launched from inside a compact strip (such as a dropdown triggered by a button in a floating navigation bar) detaches onto its own elevated plane and **MUST reset its geometric nesting context**:
 
-- The overlay computes its own standalone hyperbolic corner radius $R(S_0)$ from its own live layout dimensions.
-- Ancestor strip border widths and interior paddings MUST NEVER propagate across an elevated layer boundary into the popup's children.
-- Inside the overlay, tight list shells (menus, select lists, command palettes) start a **fresh** border-aware concentric nesting context (border thickness $b = 1\text{ u}$) so highlighted rows hug the overlay's own curved wall.
-- Spacious modal panels (dialogs, drawers) adopt card–panel padding ($\lceil R / \gamma \rceil$) and reset nesting so internal buttons and inputs remain self-standing, while their corner-mounted dismiss button stays optically concentric with the panel's upper corner.
-
----
+- Compute standalone hyperbolic radius $R(S_0)$ from the overlay's own live layout dimensions.
+- Never leak ancestor strip borders or paddings across an elevated layer boundary into popup children.
+- Tight list shells (`Menu`, `Select`, `CommandPalette`) start a fresh border-aware concentric shell ($b = 1\text{ u}$) so highlighted rows trace the overlay's inner wall.
+- Spacious panels (`Dialog`, `Drawer`) use card–panel padding ($\lceil R / \gamma \rceil$) with standalone internal buttons and inputs, while corner-mounted dismiss buttons remain concentric with the upper panel corner.
 
 ## Focus Containment, Inert Background, and Return
 
-Keyboard and assistive-technology users MUST experience the exact same spatial boundary that sighted users see:
+Keyboard and screen-reader users experience the exact same boundary sighted users see:
 
-1. **Initial focus placement:** Opening a dialog places focus on the first interactive field or safe default action (never on a destructive button); opening a command palette places focus immediately in its filter input; opening a menu moves focus to the first or currently selected option.
-2. **Focus trapping and background inertness:** While a modal overlay is active, Tab navigation cycles inside the overlay, and every underlying page region is marked inert so screen readers and pointer/keyboard sweeps cannot interact with dimmed background controls.
-3. **Unconditional focus return:** Closing any overlay via `Escape`, dismiss button, item selection, or outside click MUST return keyboard focus deterministically to the exact control that opened it (or, if the trigger was deleted by the action, to the nearest logical surviving sibling or section heading). When transient overlays stack above an active modal (such as a hover-opened `Tooltip` over a `Dialog`), a single `Escape` dismisses only the topmost layer and leaves the underlying modal and its focus intact. The non-modal ephemeral `Toast` is exempt from this return rule (rule 4).
-4. **`Toast` focus-return exception:** `Toast` opens without interruption and frequently without an opener control (including programmatically), so it MUST NOT pull focus back to a trigger that may not exist. On dismissal (`Escape`, dismiss control, or auto-dismiss), it MUST return focus to the previous working focus (the last element that held focus immediately before focus entered the toast) when that element is still focusable. It MUST leave focus untouched when the user has already moved focus elsewhere. If the previous target is no longer focusable (removed, disabled, hidden, or inert) and a modal is open, it MUST fall back to the first interactive element of the topmost modal rather than dropping focus to the document body; when no modal is open, no fallback focus target is guaranteed.
-
----
+1. **Initial focus:** Dialogs focus the first interactive field or safe default button (never a destructive action); command palettes focus their filter input; menus focus the first or selected option.
+2. **Focus trap and background inertness:** While a modal is open, `Tab` cycles inside it and underlying page regions are marked inert so neither pointer nor assistive tech can reach dimmed controls.
+3. **Focus return on dismissal:** One `Escape` press closes only the topmost layer.
+   - If the layer never took focus (such as a hover-opened `Tooltip`), leave current focus untouched.
+   - If the layer held focus, restore focus to its trigger (or the nearest surviving sibling or section heading if the trigger disappeared), honoring any deliberate focus transfer to another control while keeping targets inside any remaining active modal.
+4. **`Toast` focus-return exception:** Because a `Toast` opens passively and often without a trigger control, closing it (`Escape`, dismiss button, or auto-dismiss) returns focus to the last element focused immediately before entering the toast whenever that element is still focusable, and leaves focus untouched if the user moved elsewhere. If that prior target is no longer focusable and a modal is open, move focus to the first interactive element inside the topmost modal instead of dropping to the document body; with no modal open, no fallback target is guaranteed.
 
 ## Zero-Shift Scroll Containment and Gesture Dismissal
 
-- **Zero-shift scroll locking:** When a blocking modal or fullscreen overlay suspends background canvas scrolling, hiding the scroll track narrows or widens the canvas on desktop platforms, causing centered content behind the scrim to jump horizontally. Implementations MUST measure scrollbar width prior to locking and compensate the underlying canvas's trailing padding by that exact width until the exit motion completes.
-- **Rubber-band gesture dismissal:** Edge-anchored drawers and bottom sheets MUST track direct touch/pointer dragging 1:1 (`≤ 30 ms`), apply hyperbolic rubber-band resistance ($D = 2M = 120\text{ u}$) when pulled past their resting stop toward the closed edge, and hand release velocity $v_0$ directly into the critically damped Spring Engine ($\zeta = 1$) to either settle back or commit dismissal.
-- **Viewport collision and flip safety:** Anchored overlays (`Popover`, `Menu`, `Tooltip`, `DatePicker`) MUST detect proximity to viewport boundaries (maintaining at least `tight` outer breathing clearance) and automatically flip to the opposite side or shift along the cross-axis while clamping width to typographic panel bounds (`20 ch` to `72 ch`). Full-height modal panels such as `CommandPalette` clamp height inside viewport padding with internal scroll overflow on short or landscape viewports so neither header nor result list overflows vertically.
-
----
+- **Zero-shift scroll locking:** Before locking canvas scroll for a blocking modal, measure scrollbar width and compensate the underlying canvas's trailing padding until the exit finishes so centered page content never jumps sideways.
+- **Rubber-band gesture dismissal:** Edge drawers and bottom sheets track drags 1:1 within bounds (`≤ 30 ms`), apply hyperbolic rubber-band resistance ($D = 2M = 120\text{ u}$) past a stop, and pass the [visible surface velocity](../03-physics/motion-and-kinematics.md) as $v_0$ into a critically damped spring ($\zeta = 1$) on settle or dismissal.
+- **Viewport collision and width capping:** Anchored overlays (`Popover`, `Menu`, `Tooltip`, `DatePicker`) flip or shift to keep at least `tight` clearance from viewport edges. Resolve their `20 ch` to `72 ch` bounds first, then cap the whole panel to remaining viewport width (even below `20 ch`) and reflow inside it. Tall panels such as `CommandPalette` clamp height within viewport padding with internal scrolling on short or landscape viewports.
 
 ## Related
 

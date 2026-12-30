@@ -1,59 +1,49 @@
 # Trust, Privacy, and Human Agency
 
-Interfaces that request sensitive sensors, display probabilistic recommendations, or run multi-step automated workflows require explicit user control. Hiding uncertainty behind false confidence, interrupting cold launches with permission walls, or obscuring how to stop an automated process breaks that contract.
-
-Monolith grounds trust and agency in **Amershi et al. (2019)** (*Guidelines for Human-AI Interaction*, 18 validated principles across four temporal stages) and **Shneiderman's (1983)** principles of continuous visibility and reversibility.
-
----
+Interfaces that request sensitive sensors, present probabilistic outputs, or execute multi-step automation require explicit user control. Monolith grounds these rules in **Amershi et al. (2019)** (*Guidelines for Human-AI Interaction*, 18 principles across four stages) and **Shneiderman's (1983)** visibility and reversibility principles.
 
 ## Contextual Permission and Privacy Discipline
 
-1. **Zero Cold Permission Walls:** Never demand camera, microphone, location, notification, or contacts permissions on initial application launch before the user has expressed intent. Request each permission **at the moment a user triggers a feature requiring it**, preceded by one plain sentence stating *what* the access enables and *what still works* if declined.
-2. **Graceful Degradation on Refusal:** Declining an optional permission MUST NEVER lock the user out of unrelated capabilities or trigger nagging repeat prompts on every subsequent launch. Offer a quiet, discoverable settings link if the user later chooses to enable it.
-3. **Live Sensor Transparency:** Whenever sensitive capture hardware (microphone, camera, screen recording, continuous location) or background telemetry is active, display an unmistakable, persistent, non-dismissible indicator visible across all views, paired with a single-action revoke or pause control.
-4. **Honest Data Boundaries:** Distinguish clearly between **local device state** (private, offline-capable) and **shared, published, or external state** (visible to collaborators, uploaded to remote servers, or used for model training). Privacy-protective defaults MUST be active out of the box.
-
----
+1. **Zero Cold Permission Walls:** Never demand camera, microphone, location, notification, or contacts access on first launch. Request each permission **when the user triggers a feature needing it**, preceded by one plain sentence stating what the permission enables and what still works if declined.
+2. **Graceful Degradation on Refusal:** Declining an optional permission MUST NEVER block unrelated features or trigger repeat prompts on every launch. Provide a quiet settings path if the user later opts in.
+3. **Live Sensor Transparency:** While capture hardware (microphone, camera, screen recording, continuous location) or background telemetry is active, display a persistent, non-dismissible indicator across views paired with a single-action pause or revoke control.
+4. **Clear Data Boundaries:** Separate **local device state** (private, offline-capable) from **shared, published, or external state** (visible to collaborators, uploaded, or used for model training). Privacy-protective defaults MUST be active out of the box.
 
 ## Human-AI and Probabilistic Interaction Laws
 
-Deterministic UI controls execute the exact same transformation every time; probabilistic and AI-assisted systems can misinterpret intent, hallucinate facts, or drift in confidence. Treating probabilistic output with the same visual certainty as deterministic database records deceives the user.
+Deterministic controls produce the same result every time; probabilistic and AI-assisted systems can misread intent, fabricate facts, or vary in confidence. Presenting probabilistic output with the same visual certainty as verified database records misleads the user.
 
-Monolith organizes probabilistic interaction across the four temporal stages established by **Amershi et al. (2019)**:
+Monolith applies the four stages of **Amershi et al. (2019)**:
 
-### 1. Initially — Calibrated Expectations
-- **Declare capability and boundaries honestly:** Make clear what an assistive system can do *and* where it is probabilistic or fallible before the user relies on it for high-stakes decisions.
-- **Visual distinction of synthetic or inferred content:** Generated drafts, predicted labels, and automated summaries MUST carry subtle, consistent provenance signifiers distinguishing them from human-authored or verified records.
+### 1. Initially: Calibrated Expectations
+- **State capabilities and limits plainly:** Clarify what an assistive system can do and where it is fallible before users rely on it for high-stakes work.
+- **Mark synthetic or inferred content:** Generated drafts, predicted labels, and summaries MUST carry consistent provenance signifiers distinguishing them from human-authored or verified records.
 
-### 2. During Interaction — Transparency and Interruptibility
-- **Proportional autonomy under uncertainty:** When confidence is high and impact is easily reversible (such as typo correction or smart sorting), act with instant `Undo`. When uncertainty rises or consequence severity grows (sending external messages, deleting records, modifying production configurations), **narrow autonomy automatically**: shift from silent execution to preview-and-approve ([Messaging and Interruption](../05-communication/messaging-and-interruption.md)).
-- **Live streaming and immediate halt:** Long-running generative or autonomous steps (`> 1 s`, crossing the Nielsen and Pöppel windows) MUST stream visible intermediate progress showing *what* is currently being read, synthesized, or modified, paired at all times with a prominent, reachable **Stop / Cancel** control responding within `< 100 ms`.
-- **Inspectable reasoning and provenance:** When an interface recommends an action, highlights an anomaly, or synthesizes an answer from sources, expose a one-click path to inspect **why** (`source citation`, `input data`, or `active rule`) without cluttering the primary reading view.
+### 2. During Interaction: Transparency and Interruptibility
+- **Proportional autonomy under uncertainty:** For high-confidence, reversible edits (typo fixes, smart sorting), act immediately with `Undo`. When confidence drops or consequence rises (sending external messages, deleting records, changing production settings), step down automatically to preview-and-approve ([Messaging and Interruption](../05-communication/messaging-and-interruption.md)).
+- **Live streaming and immediate halt:** Generative or autonomous steps exceeding `> 1 s` (crossing Nielsen's `1 s` flow boundary and approaching Pöppel's `3 s` subjective present) MUST stream intermediate progress showing what is being read, synthesized, or changed, paired with a reachable **Stop / Cancel** control responding within `< 100 ms`.
+- **Inspectable reasoning and provenance:** When recommending an action, flagging an anomaly, or synthesizing sources, expose a one-click path to inspect **why** (`source citation`, `input data`, or `active rule`) without cluttering the primary view.
 
-### 3. When Wrong — Direct Correction and Recovery
-- **Frictionless dismissal and override:** Users MUST be able to reject, edit, regenerate, or bypass automated suggestions with a single action (`Escape`, direct inline edit, or dismiss) without being trapped inside an assistive loop when manual control is faster.
-- **Granular editability:** Allow users to modify one paragraph, parameter, or step of a generated artifact directly rather than forcing all-or-nothing regeneration.
-- **Atomic reversibility (`Undo`):** Multi-step automated edits MUST register as a coherent, inspectable diff with one-step rollback so a person can return to the exact pre-action state.
+### 3. When Wrong: Direct Correction and Recovery
+- **Frictionless dismissal and override:** Users MUST be able to reject, edit, regenerate, or bypass suggestions in one step (`Escape`, inline edit, or dismiss) without getting stuck in an assistive loop.
+- **Granular editing:** Let users edit a single paragraph, parameter, or step directly instead of forcing all-or-nothing regeneration.
+- **Atomic reversibility (`Undo`):** Multi-step automated edits MUST register as one inspectable diff with one-step rollback to the exact pre-action state.
 
-### 4. Over Time — Respectful Memory and Global Control
-- **Inspectable memory:** If a system remembers user preferences or prior context across sessions, expose what it remembers in plain language and allow selective deletion or reset.
-- **Global opt-out:** Provide a clear, unburied global control to disable proactive suggestions, automation, or personalization without degrading core deterministic functionality.
-
----
+### 4. Over Time: Respectful Memory and Global Control
+- **Inspectable memory:** When a system retains preferences or prior context across sessions, show what is stored in plain language and allow selective deletion or reset.
+- **Global opt-out:** Provide an unburied control to disable proactive suggestions, automation, or personalization without degrading deterministic features.
 
 ## Anti-Deception Ethics (Zero Dark Patterns)
 
-Every Monolith interface MUST uphold communicative honesty, rejecting manipulative patterns unconditionally:
+Every Monolith interface rejects manipulative UI patterns unconditionally:
 
 | Prohibited Deceptive Pattern | Mandatory Monolith Standard |
 | :--- | :--- |
-| **Asymmetric Opt-In / Opt-Out ("Roach Motel")** | Canceling a subscription, revoking consent, or deleting an account MUST take no more steps or Fitts/Hick effort than enrolling did |
-| **Confirmshaming** | Decline buttons use neutral, respectful language (`"Not now"`, `"Keep free plan"`), never guilt-inducing copy (`"No thanks, I prefer losing money"`) |
-| **Visual Misdirection** | Never swap primary accent weight onto a deceptive upsell or hidden opt-in while camouflaging the honest user choice as disabled grey text |
-| **Fake Urgency or Scarcity** | Countdown timers, stock warnings, and live viewer badges are permitted ONLY when backed by verifiable real-time constraints |
+| **Asymmetric Opt-In / Opt-Out ("Roach Motel")** | Canceling a subscription, revoking consent, or starting account deletion MUST take no more steps or Fitts/Hick effort than enrolling. Prefer immediate reversible actions; reserve [destructive confirmation](../05-communication/messaging-and-interruption.md) solely for irreversible data loss, never to obstruct cancellation or consent withdrawal. |
+| **Confirmshaming** | Decline controls use neutral, respectful wording (`"Not now"`, `"Keep free plan"`), never guilt-inducing copy (`"No thanks, I prefer losing money"`) |
+| **Visual Misdirection** | Never place primary accent weight on a deceptive upsell or hidden opt-in while styling the honest choice like disabled grey text |
+| **Fake Urgency or Scarcity** | Countdown timers, low-stock notices, and live viewer counts are permitted ONLY when backed by real-time constraints |
 | **Hidden Costs or Silent Auto-Commit** | Total cost, recurring terms, and external side effects MUST appear clearly at full body contrast (`\|Lc\| >= 75`) prior to final commitment |
-
----
 
 ## Related
 

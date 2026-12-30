@@ -1,8 +1,6 @@
 # Rhythm and Spacing
 
-Spatial intervals communicate structural membership before a reader parses text. Monolith derives every spacing interval and interactive control height from **four upstream anchors**, introducing zero independent constants.
-
----
+Spatial intervals signal grouping before a reader reads a single word. Monolith derives every layout gap and control height from **four upstream anchors**, introducing no independent spacing constants.
 
 ## The Four Anchors
 
@@ -13,19 +11,15 @@ Spatial intervals communicate structural membership before a reader parses text.
 | **Type ladder** | $B(t) \cdot r(t)^k$ and $B(t) / r_{\text{neg}}^k$ | [Typography and Reading](typography-and-reading.md) | Sibling, gutter, and section spacing |
 | **Ergonomic floor** | Harmonic fractions of $M = 60\text{ u}$ + $L_{\text{hand}} = 9.6\text{ mm}$ | [Root Constants and Units](../01-axioms/root-constants-and-units.md) | Interactive control heights and touch target bounds |
 
-Interior padding inside any rounded shell is never chosen from the spacing ladder; it belongs exclusively to the corner law.
-
----
+Interior padding inside any rounded shell belongs exclusively to the corner law, never to the spacing ladder.
 
 ## Binary Cube-Depth Micro Steps
 
-Because the root exponent is $n = 3$, binary subdivision of one body em $B(t)$ terminates naturally at depth $2^n = 8$. The four micro intervals are therefore exact eighths of the body em:
+With root exponent $n = 3$, binary subdivision of one body em $B(t)$ terminates at depth $2^n = 8$, yielding four exact micro intervals:
 
 $$\frac{1}{8} B, \qquad \frac{2}{8} B, \qquad \frac{3}{8} B, \qquad \frac{4}{8} B$$
 
-The smallest interval (`hairline` $= 2^{-n} B$) uses the exact same constant $2^{-n} = 0.125$ that governs fluid body growth. Basing micro steps on em fractions rather than negative powers of $r(t)$ guarantees profile monotonicity: because Dense uses a milder negative ratio ($\gamma^{1/4} < \sqrt{\gamma}$), ladder-based micro steps would invert and become *larger* in Dense than in Editorial. Em fractions keep Dense strictly tighter across every width.
-
----
+The smallest interval (`hairline` $= 2^{-n} B$) shares the same $2^{-n} = 0.125$ constant that sets fluid body growth. Basing micro steps on em fractions keeps Dense strictly tighter than Editorial at every width: because Dense uses a milder negative type ratio ($\gamma^{1/4} < \sqrt{\gamma}$), ladder-based micro steps would invert and grow larger in Dense than in Editorial.
 
 ## The Ten Monotone Spacing Steps
 
@@ -44,10 +38,10 @@ The smallest interval (`hairline` $= 2^{-n} B$) uses the exact same constant $2^
 
 ### Verified Computed Table (All Widths Strictly Monotone)
 
-Every row satisfies `hairline < inline < micro < tight < snug < sibling < loose < block < gutter < section`. At equal container width, nine Dense steps are strictly smaller than their Editorial counterparts. The exception is `snug`: both profiles yield $B_{\text{ed}}/\gamma$ because the Dense body and its squared negative-step divisor each decrease by a factor of $\sqrt{\gamma}$.
+Every row is strictly ordered (`hairline < inline < micro < tight < snug < sibling < loose < block < gutter < section`). At equal container width, nine Dense steps stay smaller than their Editorial counterparts; `snug` is the exact fixed point ($B_{\text{ed}}/\gamma$) where the Dense body shift and squared negative-step divisor cancel.
 
 | Profile & Width | `hairline` | `inline` | `micro` | `tight` | `snug` | `sibling` | `loose` | `block` | `gutter` | `section` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Editorial `360 u`** | `1.88` | `3.75` | `5.62` | `7.50` | `10.57` | `12.59` | `15.00` | `22.50` | `25.38` | `42.93` |
 | **Editorial `900 u`** | `2.02` | `4.04` | `6.05` | `8.07` | `11.37` | `13.55` | `16.14` | `23.64` | `37.59` | `87.54` |
 | **Editorial `1440 u`** | `2.11` | `4.22` | `6.33` | `8.44` | `11.89` | `14.16` | `16.88` | `24.38` | `48.29` | `121.88` *(cap)* |
@@ -56,21 +50,29 @@ Every row satisfies `hairline < inline < micro < tight < snug < sibling < loose 
 | **Dense `1440 u`** | `1.77` | `3.54` | `5.31` | `7.08` | `11.89` | `12.97` | `14.16` | `21.66` | `25.81` | `36.65` |
 
 ### Section Cap Law
-Unbounded geometric growth on wide monitors separates sections so far apart that visual continuity breaks. Section spacing caps at `5 L` (`(M/12) · L`) in Editorial and `3 L` (`n · L`) in Dense. When a layout seems to need more than five vertical line-box units of empty space, reduce or regroup the content structure instead of adding margin.
+Unbounded geometric growth on wide monitors separates bands so far apart that visual continuity breaks. Section spacing caps at `5 L` (`(M/12) · L`) in Editorial and `3 L` (`n · L`) in Dense. Over $W \in [360, 1440]\text{ u}$, Editorial reaches its `5 L` cap on wide containers (`138.20 u` clamps to `121.88 u` at `1440 u`). In Dense mode at regular intensity, $r_{\text{dense}}(1)^3 = \gamma^{3/2} \approx 1.692$, so `section` peaks at `1.692 L` and stays below the `3 L` ceiling. When a layout appears to need more than five line-box units of empty space, simplify or regroup the content instead of adding margin.
 
-### Intensity Modulator and Monotonicity Guard
-When a surface requires a subtle tonal shift without inventing new tokens, containers accept a single three-state **intensity** multiplier applied to their active step:
+### Intensity Modulator and Two-Layer Monotonicity Rules
+
+When a surface needs slightly tighter or more open pacing without adding new tokens, containers accept one three-state **intensity** multiplier applied to the active step:
+
 - **`compact`:** $0.75\times$ (`3/4`)
 - **`regular`:** $1.00\times$ (`1`)
 - **`roomy`:** $1.25\times$ (`5/4`)
 
-**Monotonicity Guard:** Applying `compact (0.75×)` MUST NEVER invert containment hierarchy ($\text{Level}_{i,\text{eff}} > \text{Level}_{i-1}$). Specifically, `compact` is permitted on Levels 1 through 3; Level 4 (`section` and `gutter`) MUST clamp strictly above `block` (`L`) so Dense compact regions at $360\text{ u}$ (`0.75 × 26.13 = 19.60 u < 20.09 u`) never collapse below internal paragraph rhythm. The ordering `L1 < L2 < L3 < L4` compares one `intensity` profile across levels, so a `compact` Level 4 is measured against `block` and never against a `roomy` level nested inside it.
+Multiply the selected step, then enforce the `hairline` minimum and the profile's `section` cap (`5 L` or `3 L`). Two distinct rules protect visual hierarchy whenever intensity varies:
 
----
+1. **Local Inversion Guard (Single Container):** On Levels 2–4 (including secondary fine-tune steps), a `compact` gap MUST clamp at least one `hairline` above the preceding canonical level at regular intensity in the same context, preventing a scaled step from collapsing into a lower tier:
+   - **Level 2 (`tight`, `snug`, `sibling`):** $\ge \text{micro} + \text{hairline}$.
+   - **Level 3 (`loose`, `block`):** $\ge \text{sibling} + \text{hairline}$.
+   - **Level 4 (`gutter`, `section`):** MUST clamp strictly above `block` ($\ge \text{block} + \text{hairline}$). In Dense at `360 u`, unguarded `compact section` drops to `19.60 u` (below `block` at `20.09 u`), so both compact Level 4 steps clamp to `21.66 u`. Equality within Level 4 is permitted.
+2. **Nested-Pair Separation Check (Parent vs. Child):** Authors MUST NOT nest a `roomy` interior inside a `compact` container. Across every actual nested pair, outer and inner canonical gaps still satisfy the `>= 1.2×` containment check in [Composition and Grids](composition-and-grids.md) after local sizing, intensity, and clamping. For example, in Dense at `360 u`, `compact section` (`21.66 u`) around `regular block` (`20.09 u`) satisfies the local inversion guard (`+1 hairline`) but gives only `1.078×` separation; use `regular section` (`26.13 u`) around `regular block` to reach `1.301×`.
 
 ## Harmonic Ergonomic Control Heights
 
-Interactive controls remain decoupled from container progress $t(W)$ so motor targets stay predictable across resizes. Every nominal control height is an **exact rational fraction of $M = 60\text{ u}$**, guaranteeing zero sub-unit rounding drift, while interactive targets obey the Monolith minimum (`24 u = 2M/5`) for precision pointers and the **Dual Scaling Theorem** (`>= 9.6 mm` where physical scale is measurable) for direct touch. `45 u = 3M/4` is a visual size, not a constant physical length:
+Interactive controls stay decoupled from container progress $t(W)$ so motor targets remain stable when a window resizes. Every nominal control height is an **exact rational fraction of $M = 60\text{ u}$**, eliminating sub-unit drift.
+
+Two scaling floors govern effective hit areas: precision pointers require at least `24 u` (`2M/5`), and direct touch obeys the [Dual Scaling Theorem](../01-axioms/root-constants-and-units.md) (`>= 9.6 mm` where physical scale is measurable). Because `45 u = 3M/4` is a visual unit size and not a fixed millimeter length, physical touch height expands independently on close-viewing screens. All nominal heights act as minimums (`min-height`): under text or angular magnification, any text-bearing control whose label outgrows its nominal height MUST expand vertically without clipping.
 
 | Tier | Editorial Height | Editorial Fraction | Dense Height | Dense Fraction | Role |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -81,22 +83,18 @@ Interactive controls remain decoupled from container progress $t(W)$ so motor ta
 | **`md`** | `45 u` | $3M / 4$ | `30 u` | $M / 2$ | Default buttons, form inputs, selects, tabs |
 | **`lg`** | `48 u` | $4M / 5$ | `36 u` | $3M / 5$ | Primary calls to action, large search bars, full-screen menu items |
 
-### Row-Height Verification and Coarse-Pointer Expansion
-- **Single-line height fit (`xs = 20 u`, `Dense sm/chip = 24 u`):** Single-line badges, buttons, and inputs resolve typography at `lineHeight = 1.0` vertically centered inside their outer height ([Typography and Reading](typography-and-reading.md)). Even with `1 u` top and bottom borders (`18 u` and `22 u` interior height), an `xs = 20 u` badge holding the `-1` label step (`12.59 u` Editorial `t = 0`) leaves `>= 2.7 u` per side (at `15.00 u` primary text, clearance drops to `1.5 u` per side), and a `24 u` Dense control holding `12.59 u` leaves `>= 4.7 u` per side.
-- **Editorial `row` (`36 u`):** Multi-line-capable menu/tree row accommodates `lineBox(15) = 22.50 u` plus paired vertical `micro` padding (`2 × 5.62 u = 11.25 u`) = `33.75 u`, rounding up to `3M/5 = 36 u`.
-- **Dense `row` (`24 u`):** Single-line interactive row accommodates `12.59 u` glyphs at `lineHeight = 1.0` with `~5.7 u` vertical breathing per side (or full `lineBox = 20.09 u` with `~1.95 u` unbordered clearance) while satisfying the WCAG 2.2 SC 2.5.8 target floor (`24 u`).
-- **Direct touch expansion:** Whenever the active input modality is direct touch, any interactive control (`chip`, `row`, `sm`, `md`, `lg`) MUST expand its interactive hit area (or vertical pitch) to satisfy $\max(h_u \cdot 1\text{ u}(D),\; 9.6\text{ mm})$, preventing accidental adjacent taps ([Pointing and Motor Control](../04-human/pointing-and-motor-control.md)).
-
----
+### Row-Height Fit and Direct-Touch Expansion
+- **Single-line clearance (`xs = 20 u`, `Dense sm/chip = 24 u`):** Single-line badges, buttons, and inputs set typography at `lineHeight = 1.0`, vertically centered ([Typography and Reading](typography-and-reading.md)). Inside `1 u` top and bottom borders (`18 u` and `22 u` inner height), an `xs = 20 u` badge with `-1` label type (`12.59 u` Editorial `t = 0`) retains `>= 2.7 u` clearance per side (`1.5 u` at `15.00 u` primary text), and a `24 u` Dense control with `12.59 u` text retains `>= 4.7 u` per side.
+- **Editorial `row` (`36 u`):** Holds `lineBox(15) = 22.50 u` plus paired vertical `micro` padding (`2 × 5.62 u = 11.25 u`) = `33.75 u`, rounding up to `3M/5 = 36 u`.
+- **Dense `row` (`24 u`):** Holds `12.59 u` glyphs at `lineHeight = 1.0` with `~5.7 u` clearance per side (or full `lineBox = 20.09 u` with `~1.95 u` unbordered clearance) while meeting WCAG 2.2 SC 2.5.8 (`24 u`).
+- **Direct touch expansion:** Under direct touch, interactive controls (`chip`, `row`, `sm`, `md`, `lg`) MUST expand their hit area or row pitch to satisfy $\max(h_u \cdot 1\text{ u}(D),\; 9.6\text{ mm})$, preventing accidental adjacent taps ([Pointing and Motor Control](../04-human/pointing-and-motor-control.md)).
 
 ## Invariants
 
-1. **No raw literal gaps or margins.** Authoring an arbitrary spatial literal breaks fluid scaling and profile switching; every gap declares an intent step or grouping level ([Composition and Grids](composition-and-grids.md)).
-2. **Minimum visible space is `hairline`.** Intervals smaller than $2^{-n} B$ read as alignment defects rather than deliberate separation.
-3. **Uniform peer rhythm.** Siblings in the same row or list SHOULD share one step; mixing adjacent steps among peers fractures visual scanning.
-4. **Negative offsets are positioning, not spacing.** Deliberate overlaps (such as stacked avatars) express spatial layering and are exempt from spacing minimums.
-
----
+1. **No raw literal gaps or margins.** Every layout interval declares a named step or grouping level ([Composition and Grids](composition-and-grids.md)) so fluid scaling and density switching stay coherent.
+2. **Minimum visible space is `hairline`.** Gaps narrower than $2^{-n} B$ read as alignment mistakes.
+3. **Uniform peer rhythm.** Siblings in one row or list SHOULD share one step; mixing adjacent steps among peers disrupts scanning.
+4. **Negative offsets are positioning, not spacing.** Deliberate overlaps (such as stacked avatars) express spatial layering and are exempt from spacing floors.
 
 ## Related
 

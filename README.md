@@ -30,7 +30,7 @@ A technology-independent human interface specification grounded in mathematics, 
 
 ## First principles
 
-Monolith derives interface geometry, optics, color, motion, cognition, and interaction rules from audited first principles. Two root parameters anchor three disciplines:
+Monolith derives interface geometry, optics, color, motion, cognition, and interaction rules from first principles. Two root parameters anchor three disciplines:
 
 - `M = 60 u` (base measure) matches the $1.25^\circ$ angular diameter of the human rod-free foveola. One dimensionless Monolith unit (`1 u`) subtends $1.25$ arcminutes of visual angle and projects to physical coordinates at any viewing distance $D$ via $1\text{ u}(D) = 2D\tan(1.25^\circ / 120)$.
 - `n = 3` (cubic exponent) is the smallest integer exponent that gives $G^2$ curvature continuity at corners, Stevens cube-root perceived lightness, Flash-Hogan minimum-jerk limb motion, and cube-root interface mass scaling.
@@ -45,7 +45,7 @@ Every normative constant in Parts I to VI is tracked in the [Constant Provenance
 
 ## Specification
 
-The Human Interface Guidelines live in [`docs/`](./docs/README.md) as a seven-part dependency chain. Parts I through VI carry no references to any rendering engine, UI toolkit, markup language, or operating system.
+The Human Interface Guidelines live in [`docs/`](./docs/README.md) as a seven-part dependency chain. Parts I through VI are independent of any rendering engine, UI toolkit, markup language, or operating system. Occasional platform or accessibility-role mentions in those chapters are illustrative; normative platform bindings live in Part VII.
 
 | Part | Scope | Chapters |
 | :--- | :--- | :--- |
