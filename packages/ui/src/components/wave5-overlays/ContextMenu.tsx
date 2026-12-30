@@ -23,6 +23,7 @@ import {
   mergeStyleProp,
   resolvePopupZIndex,
   useModalLayerState,
+  usePopupClearancePx,
 } from './helpers.ts';
 import { controlType, pinnedControl } from '../../utils/typography.ts';
 
@@ -76,9 +77,12 @@ export interface ContextMenuPositionerProps
  */
 export function ContextMenuPositioner({ className, style, ...props }: ContextMenuPositionerProps) {
   const layer = useModalLayerState();
+  const { density } = useMonolith();
+  const clearance = usePopupClearancePx(density);
   return (
     <BaseContextMenu.Positioner
       data-slot="context-menu-positioner"
+      collisionPadding={clearance}
       style={mergeStyleProp({ zIndex: resolvePopupZIndex(layer) }, style)}
       className={mergeClassNameProp('z-[var(--z-modal)] outline-none', className)}
       {...props}
@@ -143,7 +147,7 @@ function ContextMenuPopupShell({
       style={mergeRadiusStyle(radius, style, { '--monolith-popup-pad': `${popupPad}px` } as CSSProperties)}
       className={mergeClassNameProp(
         cn(
-          'monolith-shape [--glass-elevation:var(--shadow-2)] min-w-[var(--panel-menu-min)] max-h-[min(var(--available-height),var(--panel-list-max))] overflow-y-auto outline-none',
+          'monolith-shape [--glass-elevation:var(--shadow-2)] min-w-[min(var(--panel-menu-min),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))))] max-w-[min(var(--panel-dialog-lg),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))))] max-h-[min(var(--available-height),var(--panel-list-max))] overflow-y-auto outline-none',
           surfaceClass,
           'monolith-popup-motion',
           'monolith-popup-pad',

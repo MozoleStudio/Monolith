@@ -10,8 +10,104 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { M, rubberBand } from '@mozole/monolith-core';
+import { BODY_GROWTH_RATIO, M, SQRT_GAMMA, fluidProgress, rubberBand } from '@mozole/monolith-core';
+import type { Density } from '@mozole/monolith-core';
 import { cn } from '../../utils/cn.ts';
+
+/** Minimum viewport clearance for anchored popups: the tight spacing step, never below 8px. */
+export function computePopupClearancePx(
+  density: Density,
+  viewportWidth: number,
+  rootFontSizePx: number,
+): number {
+  const t = fluidProgress(viewportWidth);
+  const typeUnitPx = (Number.isFinite(rootFontSizePx) && rootFontSizePx > 0 ? rootFontSizePx : 16) / 16;
+  const base = (M / 4) * (1 + BODY_GROWTH_RATIO * t) * (density === 'dense' ? 1 / SQRT_GAMMA : 1) * typeUnitPx;
+  return Math.max(8, base * 0.5);
+}
+
+interface ViewportMetricsSnapshot {
+  width: number;
+  rootFont: number;
+}
+
+const SERVER_VIEWPORT_METRICS: ViewportMetricsSnapshot = { width: 360, rootFont: 16 };
+const viewportMetricsListeners = new Set<() => void>();
+let cachedViewportMetrics: ViewportMetricsSnapshot = SERVER_VIEWPORT_METRICS;
+let viewportMetricsTeardown: (() => void) | null = null;
+
+function readViewportMetrics(): ViewportMetricsSnapshot {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return SERVER_VIEWPORT_METRICS;
+  }
+  const width = window.innerWidth;
+  const rootFont = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  if (
+    Math.abs(cachedViewportMetrics.width - width) < 0.01 &&
+    Math.abs(cachedViewportMetrics.rootFont - rootFont) < 0.01
+  ) {
+    return cachedViewportMetrics;
+  }
+  cachedViewportMetrics = { width, rootFont };
+  return cachedViewportMetrics;
+}
+
+function subscribeViewportMetrics(listener: () => void): () => void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return () => {};
+  }
+  viewportMetricsListeners.add(listener);
+  if (viewportMetricsListeners.size === 1) {
+    readViewportMetrics();
+    const notify = () => {
+      const prev = cachedViewportMetrics;
+      const next = readViewportMetrics();
+      if (next !== prev) {
+        for (const fn of viewportMetricsListeners) fn();
+      }
+    };
+    window.addEventListener('resize', notify, { passive: true });
+    const observer =
+      typeof MutationObserver !== 'undefined' ? new MutationObserver(notify) : null;
+    observer?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['style', 'class', 'data-density'],
+    });
+    viewportMetricsTeardown = () => {
+      window.removeEventListener('resize', notify);
+      observer?.disconnect();
+      viewportMetricsTeardown = null;
+    };
+  }
+  return () => {
+    viewportMetricsListeners.delete(listener);
+    if (viewportMetricsListeners.size === 0 && viewportMetricsTeardown) {
+      viewportMetricsTeardown();
+    }
+  };
+}
+
+function getViewportMetricsSnapshot(): ViewportMetricsSnapshot {
+  return readViewportMetrics();
+}
+
+function getServerViewportMetricsSnapshot(): ViewportMetricsSnapshot {
+  return SERVER_VIEWPORT_METRICS;
+}
+
+/**
+ * Live popup clearance matching `--space-tight` (including 200% text resizing), with an 8px
+ * floor so existing pointer geometry never tightens. Shares one window/document observer across
+ * all mounted consumers.
+ */
+export function usePopupClearancePx(density: Density): number {
+  const metrics = useSyncExternalStore(
+    subscribeViewportMetrics,
+    getViewportMetricsSnapshot,
+    getServerViewportMetricsSnapshot,
+  );
+  return computePopupClearancePx(density, metrics.width, metrics.rootFont);
+}
 
 export type BaseStyleProp<TState> =
   | CSSProperties

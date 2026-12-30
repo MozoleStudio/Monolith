@@ -21,6 +21,7 @@ import {
 
 function App() {
   const [rightOpen, setRightOpen] = useState(false);
+  const [interruptOpen, setInterruptOpen] = useState(false);
   const [bottomScrollAreaOpen, setBottomScrollAreaOpen] = useState(false);
   const [bottomTouchOpen, setBottomTouchOpen] = useState(false);
 
@@ -28,6 +29,7 @@ function App() {
     <MonolithProvider theme="dark" density="editorial">
       <div style={{ padding: 24, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         <Button id="open-right" onClick={() => setRightOpen(true)}>Open Right</Button>
+        <Button id="open-interrupt" onClick={() => setInterruptOpen(true)}>Open Interrupt</Button>
         <Button id="open-bottom-sa" onClick={() => setBottomScrollAreaOpen(true)}>Open Bottom ScrollArea</Button>
         <Button id="open-bottom-touch" onClick={() => setBottomTouchOpen(true)}>Open Bottom Touch</Button>
       </div>
@@ -39,6 +41,29 @@ function App() {
             <DrawerDescription>Mid-settle grab and reduced-motion recovery.</DrawerDescription>
           </DrawerHeader>
           <div style={{ height: 240 }}>Drag target area</div>
+        </DrawerContent>
+      </Drawer>
+
+      <Drawer
+        open={interruptOpen}
+        onOpenChange={(next) => {
+          setInterruptOpen(next);
+          if (!next) {
+            window.setTimeout(() => setInterruptOpen(true), 90);
+          }
+        }}
+      >
+        <DrawerContent
+          id="interrupt-drawer"
+          side="right"
+          dismissThresholdPx={100}
+          style={{ transition: 'opacity 777ms linear', translate: '0px' } as React.CSSProperties}
+        >
+          <DrawerHeader>
+            <DrawerTitle>Interrupt Sheet</DrawerTitle>
+            <DrawerDescription>Reopens during dismissal.</DrawerDescription>
+          </DrawerHeader>
+          <div style={{ height: 200 }}>Interrupt target area</div>
         </DrawerContent>
       </Drawer>
 
@@ -175,8 +200,7 @@ describe('Drawer physics and gestures', { concurrency: 2 }, () => {
       await page.mouse.move(startX + 180, startY, { steps: 6 });
       await page.mouse.up();
 
-      // Grab mid-settle (~80ms after release) once past any outward release-velocity crest
-      await page.waitForTimeout(80);
+      // Grab mid-settle once the spring is clearly returning from +180px toward 0
       await page.waitForFunction(() => {
         const el = document.getElementById('right-drawer');
         if (!el) return false;
@@ -186,10 +210,10 @@ describe('Drawer physics and gestures', { concurrency: 2 }, () => {
         const x = m3
           ? Number(m3[1]!.split(',')[12])
           : Number(tr.match(/matrix\(([^)]+)\)/)?.[1]?.split(',')[4] ?? 0);
-        return x < 170 && x > 30;
+        return x < 175 && x > 60;
       }, undefined, { timeout: 600 });
       const midX = await readTransformX(page, 'right-drawer');
-      assert.ok(midX > 30, `Drawer should still be settling at ~80ms, got ${midX}`);
+      assert.ok(midX > 30, `Drawer should still be settling mid-flight, got ${midX}`);
 
       await page.mouse.move(startX + midX, startY);
       await page.mouse.down();
@@ -223,7 +247,17 @@ describe('Drawer physics and gestures', { concurrency: 2 }, () => {
       await page.mouse.move(startX + 180, startY, { steps: 6 });
       await page.mouse.up();
 
-      await page.waitForTimeout(80);
+      await page.waitForFunction(() => {
+        const el = document.getElementById('right-drawer');
+        if (!el) return false;
+        const tr = getComputedStyle(el).transform;
+        if (!tr || tr === 'none') return false;
+        const m3 = tr.match(/matrix3d\(([^)]+)\)/);
+        const x = m3
+          ? Number(m3[1]!.split(',')[12])
+          : Number(tr.match(/matrix\(([^)]+)\)/)?.[1]?.split(',')[4] ?? 0);
+        return x < 175 && x > 60;
+      }, undefined, { timeout: 600 });
       const baseBeforeDrag = await readTransformX(page, 'right-drawer');
       assert.ok(baseBeforeDrag > 50, `Expected base > 50px mid-settle, got ${baseBeforeDrag}`);
 
@@ -244,6 +278,168 @@ describe('Drawer physics and gestures', { concurrency: 2 }, () => {
       await page.locator('#right-drawer').waitFor({ state: 'hidden' });
     } finally {
       await context.close();
+    }
+  });
+
+  it('DRW-C4: drag dismissal keeps visible offset and v0 in an Engine 1 spring instead of snapping to CSS exit', async () => {
+    const context = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(baseUrl, { waitUntil: 'load' });
+      await page.locator('#open-right').click();
+      await page.locator('#right-drawer').waitFor({ state: 'visible' });
+      await waitForDrawerSettled(page, 'right-drawer');
+
+      const box = (await page.locator('#right-drawer').boundingBox())!;
+      const startX = box.x + 80;
+      const startY = box.y + box.height / 2;
+      await page.mouse.move(startX, startY);
+      await page.mouse.down();
+      for (let step = 1; step <= 8; step += 1) {
+        await page.mouse.move(startX + (260 * step) / 8, startY);
+        if (step < 8) await page.waitForTimeout(12);
+      }
+      const releasedX = await readTransformX(page, 'right-drawer');
+      assert.ok(releasedX >= 250, `dismiss drag must reach the threshold at the release point, got ${releasedX}`);
+      await page.mouse.up();
+
+      const probe = await page.evaluate(() => {
+        const el = document.getElementById('right-drawer');
+        if (!el) return null;
+        const parseX = (transform: string) => {
+          const m3 = transform.match(/matrix3d\(([^)]+)\)/);
+          if (m3) return Number(m3[1]!.split(',')[12]);
+          const m = transform.match(/matrix\(([^)]+)\)/);
+          return m ? Number(m[1]!.split(',')[4]) : 0;
+        };
+        const parseKeyX = (transform: string) => {
+          const m = transform.match(/translate3d\(\s*([-0-9.]+)px/);
+          return m ? Number(m[1]) : NaN;
+        };
+        const anim = el
+          .getAnimations()
+          .find((animation) => animation.id === 'monolith-spring-settle' && animation.playState === 'running');
+        const cs = getComputedStyle(el);
+        if (!anim) {
+          return {
+            missing: true,
+            x: parseX(cs.transform),
+            transition: cs.transitionProperty,
+            translate: cs.translate,
+          };
+        }
+        const timing = anim.effect!.getTiming();
+        const frames = (anim.effect as KeyframeEffect).getKeyframes() as Array<{ transform?: string | null }>;
+        return {
+          missing: false,
+          easing: timing.easing,
+          fill: timing.fill,
+          first: parseKeyX(String(frames[0]?.transform ?? '')),
+          last: parseKeyX(String(frames[frames.length - 1]?.transform ?? '')),
+          x: parseX(cs.transform),
+          transition: cs.transitionProperty,
+          translate: cs.translate,
+        };
+      });
+      assert.ok(probe, 'drawer disappeared before the dismissal spring could be observed');
+      assert.equal(probe.missing, false, `dismissal must run the WAAPI spring; got ${JSON.stringify(probe)}`);
+      const springFirst = probe.first;
+      const springLast = probe.last;
+      assert.ok(springFirst !== undefined && springLast !== undefined, `spring keyframes missing: ${JSON.stringify(probe)}`);
+      assert.ok(Math.abs(springFirst - releasedX) <= 2, `spring starts at visible release ${releasedX}, got ${springFirst}`);
+      assert.ok(springLast > springFirst + 50, `spring must travel toward the closed edge, got ${springFirst} -> ${springLast}`);
+      assert.equal(probe.easing, 'linear');
+      assert.equal(probe.fill, 'forwards');
+      assert.ok(!String(probe.transition).includes('translate'), `no second CSS translate exit may run (${probe.transition})`);
+      assert.equal(probe.translate, 'none', 'CSS ending translation should be suppressed during the spring dismissal');
+      assert.ok(probe.x > 150, `drawer must not snap to 0 on release (x=${probe.x})`);
+      await page.waitForTimeout(25);
+      const stillMoving = await readTransformX(page, 'right-drawer');
+      assert.ok(stillMoving > 150, `dismissal must stay away from 0 while springing out (x=${stillMoving})`);
+      await page.locator('#right-drawer').waitFor({ state: 'hidden', timeout: 3000 });
+    } finally {
+      await context.close();
+    }
+  });
+
+  it('DRW-C5: reopening during drag dismissal preserves visible offset/velocity and restores caller styles', async () => {
+    for (const reducedMotion of [false, true] as const) {
+      const context = await browser.newContext({
+        viewport: { width: 1200, height: 900 },
+        reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
+      });
+      const page = await context.newPage();
+      try {
+        await page.goto(baseUrl, { waitUntil: 'load' });
+        await page.locator('#open-interrupt').click();
+        await page.locator('#interrupt-drawer').waitFor({ state: 'visible' });
+        await waitForDrawerSettled(page, 'interrupt-drawer');
+
+        const box = (await page.locator('#interrupt-drawer').boundingBox())!;
+        const startX = box.x + 60;
+        const startY = box.y + box.height / 2;
+        await page.mouse.move(startX, startY);
+        await page.mouse.down();
+        for (let step = 1; step <= 6; step += 1) {
+          await page.mouse.move(startX + (160 * step) / 6, startY);
+          if (step < 6) await page.waitForTimeout(12);
+        }
+        await page.mouse.up();
+
+        if (!reducedMotion) {
+          await page.waitForTimeout(120);
+          const midX = await readTransformX(page, 'interrupt-drawer');
+          assert.ok(midX > 10, `reopen must continue from the live visible offset, not snap to 0 (x=${midX})`);
+        }
+
+        await page.waitForFunction(
+          () => {
+            const el = document.getElementById('interrupt-drawer');
+            if (!el) return false;
+            return (
+              el.hasAttribute('data-open') &&
+              !el.hasAttribute('data-ending-style') &&
+              el.getAnimations().length === 0
+            );
+          },
+          undefined,
+          { timeout: 2500 },
+        );
+
+        const final = await page.evaluate(() => {
+          const el = document.getElementById('interrupt-drawer')!;
+          const rect = el.getBoundingClientRect();
+          const transform = getComputedStyle(el).transform;
+          let tx = 0;
+          if (transform && transform !== 'none') {
+            const m3 = transform.match(/matrix3d\(([^)]+)\)/);
+            const m = transform.match(/matrix\(([^)]+)\)/);
+            tx = m3 ? Number(m3[1]!.split(',')[12]) : m ? Number(m[1]!.split(',')[4]) : 0;
+          }
+          return {
+            left: rect.left,
+            transform: tx,
+            transition: el.style.transition,
+            translate: el.style.translate,
+            animations: el.getAnimations().length,
+            open: el.hasAttribute('data-open'),
+          };
+        });
+        assert.ok(
+          Math.abs(final.left - box.x) <= 1,
+          `${reducedMotion ? 'reduced-motion ' : ''}reopened drawer must rest at its open position ${box.x}, got ${final.left}`,
+        );
+        assert.ok(
+          Math.abs(final.transform) <= 1,
+          `${reducedMotion ? 'reduced-motion ' : ''}reopened drawer must clear the dismissal transform, got ${final.transform}`,
+        );
+        assert.equal(final.transition, 'opacity 777ms linear', 'caller transition style must be restored after dismissal cleanup');
+        assert.equal(final.translate, '0px', 'caller translate style must be restored after dismissal cleanup');
+        assert.equal(final.animations, 0, 'interrupted dismissal must leave no finished/canceled spring animation attached');
+        assert.equal(final.open, true, 'interrupting the close must leave the drawer open');
+      } finally {
+        await context.close();
+      }
     }
   });
 

@@ -7,7 +7,7 @@ import { cn } from '../../utils/cn.ts';
 import { useIsoLayoutEffect } from '../../utils/iso-layout-effect.ts';
 import { interiorPaddingStyle } from '../interior-padding.ts';
 import { convergePopupShellLayout, estimateMenuItemsShortSide } from '../wave5-overlays/DropdownMenu.tsx';
-import { resolvePopupZIndex, useModalLayerState } from '../wave5-overlays/helpers.ts';
+import { resolvePopupZIndex, useModalLayerState, usePopupClearancePx } from '../wave5-overlays/helpers.ts';
 import { useLoaderHysteresis } from '../wave1-surfaces-actions/Button.tsx';
 import {
   ConcentricProvider,
@@ -115,7 +115,7 @@ function SplitButtonPopupShell({
       data-slot="split-button-content"
       ref={popupMeasureRef}
       className={cn(
-        'monolith-shape [--glass-elevation:var(--shadow-2)] min-w-[var(--panel-menu-min)] max-h-[min(var(--available-height),var(--panel-list-max))] overflow-y-auto outline-none',
+        'monolith-shape [--glass-elevation:var(--shadow-2)] min-w-[min(var(--panel-menu-min),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))))] max-w-[min(var(--panel-dialog-lg),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))))] max-h-[min(var(--available-height),var(--panel-list-max))] overflow-y-auto outline-none',
         surfaceClass,
         'monolith-popup-motion',
         'monolith-popup-pad',
@@ -206,6 +206,7 @@ export function SplitButton({
   const { dir: portalDir } = useLocalDirection(undefined, rootRef);
   const { isSteppedDown, surfaceClass } = useFrostedAncestorSurface();
   const showLoader = useLoaderHysteresis(loading);
+  const clearance = usePopupClearancePx(density);
   const height = resolveHeight(density, size);
   const radius = useConcentricRadius(height, 0);
   const innerRadius = Math.max(0, radius - 1);
@@ -312,7 +313,10 @@ export function SplitButton({
             <Loader2
               data-slot="split-button-loader"
               size={density === 'dense' && size === 'sm' ? 12 : 15}
-              className="absolute inset-0 m-auto animate-spin motion-reduce:animate-none"
+              className={cn(
+                'absolute inset-0 m-auto motion-reduce:animate-none',
+                loading && 'animate-spin',
+              )}
               aria-hidden="true"
             />
           )}
@@ -347,6 +351,7 @@ export function SplitButton({
             <BaseMenu.Positioner
               sideOffset={6}
               align={align}
+              collisionPadding={clearance}
               style={{ zIndex: resolvePopupZIndex(modalLayer) }}
             >
               <SplitButtonPopupShell

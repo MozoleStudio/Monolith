@@ -718,13 +718,14 @@ describe('Contrast, scrollbars, bidi, and coarse targets', { concurrency: 3 }, (
 
       // DropdownMenu dir="auto" inside dir="rtl" resolves portal dir="rtl"
       await page.click('#auto-dir-trigger');
-      await page.waitForTimeout(60);
+      await page.locator('#auto-dir-content').waitFor({ state: 'visible' });
       const portalDir = await page.evaluate(() => {
         const content = document.getElementById('auto-dir-content');
         return content?.closest('[data-slot="monolith-portal-scope"]')?.getAttribute('dir') ?? null;
       });
       assert.equal(portalDir, 'rtl', 'dir="auto" inside RTL subtree must resolve portal dir to rtl');
       await page.keyboard.press('Escape');
+      await page.locator('#auto-dir-content').waitFor({ state: 'hidden' });
 
       // Badge, DataTable, and PropertyInspector wrap numeric ranges & timestamps in LTR <bdi>
       const bidiReport = await page.evaluate(() => {
@@ -739,11 +740,21 @@ describe('Contrast, scrollbars, bidi, and coarse targets', { concurrency: 3 }, (
       assert.ok(bidiReport.propBdis.includes('20 – 80') && bidiReport.propBdis.includes('2026-05-12 14:30:00'), `PropertyInspector BiDi mismatch: ${JSON.stringify(bidiReport.propBdis)}`);
 
       // RTL horizontal thumb shifts left when scrolled negatively and anchors right at scrollLeft=0
+      await page.locator('#dual-scroller').scrollIntoViewIfNeeded();
+      await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
       await page.evaluate(() => {
         const scroller = document.getElementById('dual-scroller')!;
         scroller.scrollTop = 20;
         scroller.scrollLeft = -40;
       });
+      await page.waitForFunction(
+        () =>
+          Boolean(
+            document.querySelector('[data-slot="scrollbar-overlay"][data-orientation="horizontal"] [data-slot="scrollbar-overlay-thumb"]'),
+          ),
+        undefined,
+        { timeout: 1500 },
+      );
       await page.waitForTimeout(80);
       const rtlScrolled = await page.evaluate(() => {
         const track = document.querySelector<HTMLElement>('[data-slot="scrollbar-overlay"][data-orientation="horizontal"]')!;
@@ -760,6 +771,14 @@ describe('Contrast, scrollbars, bidi, and coarse targets', { concurrency: 3 }, (
       await page.evaluate(() => {
         document.getElementById('dual-scroller')!.scrollLeft = 0;
       });
+      await page.waitForFunction(
+        () =>
+          Boolean(
+            document.querySelector('[data-slot="scrollbar-overlay"][data-orientation="horizontal"] [data-slot="scrollbar-overlay-thumb"]'),
+          ),
+        undefined,
+        { timeout: 1500 },
+      );
       await page.waitForTimeout(80);
       const rtlStart = await page.evaluate(() => {
         const track = document.querySelector<HTMLElement>('[data-slot="scrollbar-overlay"][data-orientation="horizontal"]')!;

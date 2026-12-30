@@ -9,7 +9,7 @@ import { withHitArea } from '../../utils/hit-area.ts';
 import { useIsoLayoutEffect } from '../../utils/iso-layout-effect.ts';
 import { interiorPaddingStyle } from '../interior-padding.ts';
 import { convergePopupShellLayout, estimateMenuShortSide } from '../wave5-overlays/DropdownMenu.tsx';
-import { isBaseUIChangeCanceled, resolvePopupZIndex, useModalLayerState } from '../wave5-overlays/helpers.ts';
+import { isBaseUIChangeCanceled, resolvePopupZIndex, useModalLayerState, usePopupClearancePx } from '../wave5-overlays/helpers.ts';
 import {
   ConcentricProvider,
   FrostedOverlayScope,
@@ -277,7 +277,7 @@ function MenubarPopupShell({
       {...props}
       ref={measureRef}
       className={cn(
-        'monolith-shape [--glass-elevation:var(--shadow-2)] min-w-[var(--panel-menu-min)] max-h-[min(var(--available-height),var(--panel-list-max))] overflow-y-auto outline-none',
+        'monolith-shape [--glass-elevation:var(--shadow-2)] min-w-[min(var(--panel-menu-min),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))))] max-w-[min(var(--panel-dialog-lg),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))))] max-h-[min(var(--available-height),var(--panel-list-max))] overflow-y-auto outline-none',
         surfaceClass,
         'monolith-popup-motion',
         'monolith-popup-pad',
@@ -315,6 +315,8 @@ export function MenubarContent({
   ...props
 }: MenubarContentProps) {
   const modalLayer = useModalLayerState();
+  const { density } = useMonolith();
+  const clearance = usePopupClearancePx(density);
   const { dir: portalDir, anchor: dirAnchor } = useLocalDirection(dir);
   const { isSteppedDown, surfaceClass } = useFrostedAncestorSurface();
 
@@ -326,6 +328,7 @@ export function MenubarContent({
           <BaseMenu.Positioner
             sideOffset={sideOffset}
             align={align}
+            collisionPadding={clearance}
             style={{ zIndex: resolvePopupZIndex(modalLayer) }}
           >
             <MenubarPopupShell

@@ -178,29 +178,37 @@ describe('AppShell & FloatingNav layout and focus', () => {
     try {
       await page.goto(`${baseUrl}/?stage=collapse`, { waitUntil: 'load' });
       await page.locator('#nav-link-docs').waitFor({ state: 'visible' });
-      await page.waitForTimeout(100);
+      await page.waitForFunction(() => {
+        const link = document.getElementById('nav-link-docs');
+        const slot = link?.closest('nav')?.parentElement?.parentElement;
+        return Boolean(slot && getComputedStyle(slot).transitionProperty.includes('width'));
+      }, undefined, { timeout: 2000 });
 
-      // 1. NAV-C1: Scroll past threshold (48u) and sample visibility mid-collapse (~50ms)
+      // 1. NAV-C1: Scroll past threshold (48u) and sample visibility as collapse begins
       await page.evaluate(() => window.scrollTo(0, 120));
-      await page.waitForTimeout(45);
-
-      const midCollapse = await page.evaluate(() => {
-        const link = document.getElementById('nav-link-docs')!;
-        const slot = link.closest('nav')!.parentElement!.parentElement!;
+      const midCollapse = await page.waitForFunction(() => {
+        const link = document.getElementById('nav-link-docs');
+        const slot = link?.closest('nav')?.parentElement?.parentElement;
+        if (!slot || slot.getAttribute('aria-hidden') !== 'true') return null;
         const slotCs = getComputedStyle(slot);
         return {
           visibility: slotCs.visibility,
           width: slot.getBoundingClientRect().width,
         };
-      });
+      }, undefined, { timeout: 2000 }).then((h) => h.jsonValue());
       assert.equal(
         midCollapse.visibility,
         'visible',
         `NAV-C1: CollapsibleSlot must stay visible mid-collapse instead of hiding instantly, got ${JSON.stringify(midCollapse)}`,
       );
 
-      // Wait for collapse to finish
-      await page.waitForTimeout(260);
+      // Wait for collapse transition to settle cleanly (bounded timeout catches stuck transitions)
+      await page.waitForFunction(() => {
+        const link = document.getElementById('nav-link-docs');
+        const slot = link?.closest('nav')?.parentElement?.parentElement;
+        if (!slot) return false;
+        return Math.round(slot.getBoundingClientRect().width) === 0 && getComputedStyle(slot).visibility === 'hidden';
+      }, undefined, { timeout: 2000 });
       const settledCollapse = await page.evaluate(() => {
         const link = document.getElementById('nav-link-docs')!;
         const slot = link.closest('nav')!.parentElement!.parentElement!;
@@ -218,7 +226,7 @@ describe('AppShell & FloatingNav layout and focus', () => {
         const link = document.getElementById('nav-link-docs');
         const slot = link?.closest('nav')?.parentElement?.parentElement;
         return Boolean(slot && slot.getAttribute('aria-hidden') !== 'true');
-      }, { timeout: 2000 });
+      }, undefined, { timeout: 2000 });
 
       const onExpand = await page.evaluate(() => {
         const link = document.getElementById('nav-link-docs')!;
@@ -236,7 +244,11 @@ describe('AppShell & FloatingNav layout and focus', () => {
       // 3. Verify reduced-motion settles collapse immediately with overflow: visible on expand
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.evaluate(() => window.scrollTo(0, 120));
-      await page.waitForTimeout(30);
+      await page.waitForFunction(() => {
+        const link = document.getElementById('nav-link-docs');
+        const slot = link?.closest('nav')?.parentElement?.parentElement;
+        return Boolean(slot && slot.getAttribute('aria-hidden') === 'true');
+      }, undefined, { timeout: 2000 });
       const reducedCollapsed = await page.evaluate(() => {
         const link = document.getElementById('nav-link-docs')!;
         const slot = link.closest('nav')!.parentElement!.parentElement!;
@@ -249,7 +261,11 @@ describe('AppShell & FloatingNav layout and focus', () => {
       assert.equal(reducedCollapsed.visibility, 'hidden');
 
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.waitForTimeout(30);
+      await page.waitForFunction(() => {
+        const link = document.getElementById('nav-link-docs');
+        const slot = link?.closest('nav')?.parentElement?.parentElement;
+        return Boolean(slot && slot.getAttribute('aria-hidden') !== 'true');
+      }, undefined, { timeout: 2000 });
       const reducedExpandedOverflow = await page.evaluate(() => {
         const link = document.getElementById('nav-link-docs')!;
         const slot = link.closest('nav')!.parentElement!.parentElement!;

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ComponentPropsWithoutRef, ReactNode } from 'react';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
-import { M, ROW_HEIGHTS, concentricShellPadding, cornerRadius, springMass } from '@mozole/monolith-core';
+import { M, ROW_HEIGHTS, concentricShellPadding, cornerRadius, springMass, springStep } from '@mozole/monolith-core';
 import { X } from 'lucide-react';
 import {
   ConcentricReset,
@@ -474,6 +474,24 @@ export function DrawerContent({
   // The RTL-resolved side is read once when the gesture arms; re-resolving it per pointermove
   // would force a getComputedStyle recalc on every event.
   const dragSideRef = useRef<DrawerSide | null>(null);
+  const dismissingRef = useRef(false);
+  const awaitingCloseRef = useRef(false);
+  const closeCheckRafRef = useRef(0);
+  const dismissalStyleRef = useRef<{
+    transition: string;
+    transitionPriority: string;
+    translate: string;
+    translatePriority: string;
+  } | null>(null);
+  const dismissMetaRef = useRef<{
+    from: number;
+    to: number;
+    v0: number;
+    mass: number;
+    axis: 'x' | 'y';
+  } | null>(null);
+  const layerOpenRef = useRef(layer.open);
+  layerOpenRef.current = layer.open;
   const [isDragging, setIsDragging] = useState(false);
   const [prevOpenForDrag, setPrevOpenForDrag] = useState(layer.open);
   if (prevOpenForDrag !== layer.open) {
@@ -506,8 +524,27 @@ export function DrawerContent({
    * the bounded cube-root area law, so a taller sheet settles with heavier authority. Reduced
    * motion never runs the spring: the release commits as an instant state change.
    */
-  const startSettle = (slab: HTMLElement | null, from: number, v0: number) => {
-    if (!slab || from === 0 || prefersReducedMotion || typeof slab.animate !== 'function') return;
+  const restoreDismissalStyles = useCallback((slab: HTMLElement | null) => {
+    const saved = dismissalStyleRef.current;
+    if (!saved) return;
+    if (slab) {
+      if (saved.transition) slab.style.setProperty('transition', saved.transition, saved.transitionPriority);
+      else slab.style.removeProperty('transition');
+      if (saved.translate) slab.style.setProperty('translate', saved.translate, saved.translatePriority);
+      else slab.style.removeProperty('translate');
+    }
+    dismissalStyleRef.current = null;
+  }, []);
+
+  const startSettle = useCallback((slab: HTMLElement | null, from: number, v0: number) => {
+    if (
+      !slab ||
+      (Math.abs(from) < 0.01 && Math.abs(v0) < 0.5) ||
+      prefersReducedMotion ||
+      typeof slab.animate !== 'function'
+    ) {
+      return;
+    }
 
     const rect = slab.getBoundingClientRect();
     const plan = springKeyframes({
@@ -534,7 +571,100 @@ export function DrawerContent({
         // The popup may have unmounted while the spring was running.
       }
     });
+  }, [isHorizontal, prefersReducedMotion]);
+
+  /**
+   * Dismisses from the visible release offset with Engine 1 aimed at the closed edge. The close
+   * request runs with the animation so Base UI keeps the popup mounted until the spring lands;
+   * the inline `translate`/`transition` suppression prevents the CSS exit from running a second
+   * translation alongside the WAAPI spring.
+   */
+  const startDismissSettle = (
+    slab: HTMLElement | null,
+    from: number,
+    v0: number,
+    effectiveSide: DrawerSide,
+  ): boolean => {
+    if (!slab || prefersReducedMotion || typeof slab.animate !== 'function') return false;
+    const rect = slab.getBoundingClientRect();
+    const sign = effectiveSide === 'right' || effectiveSide === 'bottom' ? 1 : -1;
+    let to: number;
+    if (isHorizontal) {
+      to =
+        effectiveSide === 'right'
+          ? from + Math.max(0, window.innerWidth - rect.left)
+          : from - Math.max(0, rect.right);
+    } else {
+      to =
+        effectiveSide === 'bottom'
+          ? from + Math.max(0, window.innerHeight - rect.top)
+          : from - Math.max(0, rect.bottom);
+    }
+    const fallback = (isHorizontal ? rect.width : rect.height) + 2 * M;
+    if (!Number.isFinite(to) || (to - from) * sign <= 0.5) {
+      to = from + sign * fallback;
+    }
+    const mass = springMass(rect.width * rect.height);
+    const axis: 'x' | 'y' = isHorizontal ? 'x' : 'y';
+    const plan = springKeyframes({ from, to, v0, mass, axis });
+    dismissingRef.current = true;
+    awaitingCloseRef.current = true;
+    if (!dismissalStyleRef.current) {
+      dismissalStyleRef.current = {
+        transition: slab.style.getPropertyValue('transition'),
+        transitionPriority: slab.style.getPropertyPriority('transition'),
+        translate: slab.style.getPropertyValue('translate'),
+        translatePriority: slab.style.getPropertyPriority('translate'),
+      };
+    }
+    slab.style.setProperty('transition', 'none');
+    slab.style.setProperty('translate', 'none');
+    const animation = slab.animate(plan.keyframes, {
+      duration: plan.durationMs,
+      easing: 'linear',
+      fill: 'forwards',
+    });
+    animation.id = SETTLE_ANIMATION_ID;
+    settleRef.current = animation;
+    dismissMetaRef.current = { from, to, v0, mass, axis };
+    return true;
   };
+
+  const settleBackFromDismissal = useCallback((slab: HTMLElement | null) => {
+    const active = settleRef.current;
+    const meta = dismissMetaRef.current;
+    const axis = isHorizontal ? 'x' : 'y';
+    const live = slab ? readAnimatedOffset(slab, axis) : 0;
+    let liveV = 0;
+    if (active && meta && !prefersReducedMotion) {
+      const elapsedMs = typeof active.currentTime === 'number' ? Math.max(0, active.currentTime) : 0;
+      liveV = springStep({ x: meta.from, v: meta.v0 }, meta.to, { mass: meta.mass }, elapsedMs).v;
+    }
+    settleRef.current = null;
+    dismissMetaRef.current = null;
+    dismissingRef.current = false;
+    awaitingCloseRef.current = false;
+    if (closeCheckRafRef.current) {
+      window.cancelAnimationFrame(closeCheckRafRef.current);
+      closeCheckRafRef.current = 0;
+    }
+    if (active) {
+      try {
+        active.cancel();
+      } catch {
+        // The popup may already have been unmounted.
+      }
+    }
+    if (slab) {
+      restoreDismissalStyles(slab);
+      slab.style.removeProperty('transform');
+      if (!prefersReducedMotion && (Math.abs(live) > 0.5 || Math.abs(liveV) > 0.5)) {
+        startSettle(slab, live, liveV);
+      }
+    } else {
+      dismissalStyleRef.current = null;
+    }
+  }, [isHorizontal, prefersReducedMotion, restoreDismissalStyles, startSettle]);
 
   // A reduced-motion preference can arrive while the spring is still flying. The document asks for
   // an immediate state change, so the running animation is finished on the spot instead of being
@@ -560,15 +690,26 @@ export function DrawerContent({
   }, [prefersReducedMotion]);
 
   // Cancel any in-flight WAAPI spring and clear residual drag state when the drawer closes or unmounts.
-  const resetDragAndSettle = useCallback(() => {
-    const activeSettle = settleRef.current;
-    if (activeSettle) {
-      settleRef.current = null;
-      try {
-        activeSettle.cancel();
-      } catch {
-        // The popup may already have been collected with the portal.
+  // A drag-dismissal spring keeps its final frame and suppressed CSS exit until Base UI unmounts.
+  const resetDragAndSettle = useCallback((force = false) => {
+    const preserveDismissal = !force && dismissingRef.current;
+    if (!preserveDismissal) {
+      const activeSettle = settleRef.current;
+      if (activeSettle) {
+        settleRef.current = null;
+        try {
+          activeSettle.cancel();
+        } catch {
+          // The popup may already have been collected with the portal.
+        }
       }
+      if (closeCheckRafRef.current) {
+        window.cancelAnimationFrame(closeCheckRafRef.current);
+        closeCheckRafRef.current = 0;
+      }
+      dismissingRef.current = false;
+      awaitingCloseRef.current = false;
+      dismissMetaRef.current = null;
     }
     dragStartRef.current = null;
     dragCrossRef.current = null;
@@ -578,15 +719,27 @@ export function DrawerContent({
     dragBaseRef.current = 0;
     dragSamplesRef.current = [];
     dragOffsetRef.current = 0;
-    popupRef.current?.style.removeProperty('transform');
-  }, []);
+    if (!preserveDismissal) {
+      const popup = popupRef.current;
+      restoreDismissalStyles(popup);
+      if (popup) popup.style.removeProperty('transform');
+    }
+  }, [restoreDismissalStyles]);
 
   useEffect(() => {
     if (!layer.open) {
       resetDragAndSettle();
     }
-    return resetDragAndSettle;
   }, [layer.open, resetDragAndSettle]);
+
+  // Reopening while a drag-dismissal spring is still closing cancels the exit and settles the
+  // surface back to its open position from the visible offset and velocity.
+  useIsoLayoutEffect(() => {
+    if (!layer.open || !dismissingRef.current) return;
+    settleBackFromDismissal(popupRef.current);
+  }, [layer.open, settleBackFromDismissal]);
+
+  useEffect(() => () => resetDragAndSettle(true), [resetDragAndSettle]);
 
   const verticalScrollTracked = layer.open && !isHorizontal && draggable;
   // Guard flips reset the flag in the caller; the hook owns only the measurement subscription.
@@ -664,6 +817,16 @@ export function DrawerContent({
     const settle = settleRef.current;
     if (settle) {
       settleRef.current = null;
+      if (dismissingRef.current) {
+        dismissingRef.current = false;
+        awaitingCloseRef.current = false;
+        dismissMetaRef.current = null;
+        if (closeCheckRafRef.current) {
+          window.cancelAnimationFrame(closeCheckRafRef.current);
+          closeCheckRafRef.current = 0;
+        }
+        restoreDismissalStyles(event.currentTarget);
+      }
       dragBaseRef.current = readAnimatedOffset(event.currentTarget, isHorizontal ? 'x' : 'y');
       if (dragBaseRef.current !== 0) {
         // Apply inline transform synchronously before canceling WAAPI so the slab never snaps to 0 for a frame.
@@ -785,6 +948,28 @@ export function DrawerContent({
     dragSamplesRef.current = [];
 
     if (shouldDismiss) {
+      const slab = event.currentTarget;
+      if (!prefersReducedMotion && startDismissSettle(slab, offsetPx, v0, effectiveSide)) {
+        slab.style.removeProperty('transform');
+        dragOffsetRef.current = 0;
+        requestClose();
+        if (typeof window !== 'undefined') {
+          if (closeCheckRafRef.current) window.cancelAnimationFrame(closeCheckRafRef.current);
+          closeCheckRafRef.current = window.requestAnimationFrame(() => {
+            closeCheckRafRef.current = 0;
+            if (!awaitingCloseRef.current) return;
+            const target = popupRef.current;
+            if (!target) return;
+            // A controlled parent may have kept the drawer open: restore it instead of stranding it offscreen.
+            if (layerOpenRef.current && !target.hasAttribute('data-ending-style')) {
+              settleBackFromDismissal(target);
+            } else {
+              awaitingCloseRef.current = false;
+            }
+          });
+        }
+        return;
+      }
       event.currentTarget.style.removeProperty('transform');
       dragOffsetRef.current = 0;
       requestClose();

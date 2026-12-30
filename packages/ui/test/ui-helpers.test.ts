@@ -134,6 +134,21 @@ describe('Wave 1 helpers — layout, control heights, and typography metrics', (
       resolveLayoutSpacingCss({ step: 'loose', intensity: 'regular' }),
       'var(--space-loose)',
     );
+    assert.equal(
+      resolveLayoutSpacingCss({ step: 'hairline', intensity: 'compact' }),
+      'max(var(--space-hairline), calc(var(--space-hairline) * 0.75))',
+      'compact must clamp the hairline step at the hairline minimum',
+    );
+    assert.equal(
+      resolveLayoutSpacingCss({ step: 'section', intensity: 'roomy' }),
+      'min(calc(var(--space-section) * 1.25), var(--section-cap))',
+      'roomy must enforce the profile section cap after multiplying',
+    );
+    assert.equal(
+      resolveLayoutSpacingCss({ level: 4, intensity: 'roomy' }),
+      'min(calc(var(--space-level-4) * 1.25), var(--section-cap))',
+      'level 4 roomy must enforce the section cap too',
+    );
   });
 
   it('enforces heading growth, inverse continuity, and 12px MIN_LABEL_PX floor', () => {

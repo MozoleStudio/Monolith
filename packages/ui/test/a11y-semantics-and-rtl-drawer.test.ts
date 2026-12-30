@@ -499,10 +499,12 @@ describe('A11y, Semantics, RTL Drawer & State Forwarding', { concurrency: true }
       await page.waitForTimeout(12);
     }
     await page.mouse.up();
-    await page.waitForTimeout(420);
 
-    const stillVisible = await slab.isVisible();
-    assert.equal(stillVisible, false, 'Dragging local-RTL drawer leftward past threshold must dismiss it');
+    await slab.waitFor({
+      state: 'hidden',
+      timeout: 3000,
+    });
+    assert.equal(await slab.isVisible(), false, 'Dragging local-RTL drawer leftward past threshold must dismiss it');
 
     await page.close();
   });

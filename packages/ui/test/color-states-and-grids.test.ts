@@ -29,6 +29,7 @@ import {
   SplitLayout,
   SplitMain,
   SplitSide,
+  Text,
   TileStrip,
   TileStripItem,
 } from './src/index.ts';
@@ -48,6 +49,12 @@ function Stage() {
           <button id="kb-primer" type="button">Primer</button>
           <Button id="btn-primary" variant="primary">Deploy</Button>
           <Button id="btn-destructive" variant="destructive">Delete</Button>
+        </div>
+
+        <div id="muted-card-host" style={{ width: 280 }}>
+          <Card id="muted-card" tier={3} interactive>
+            <Text id="muted-card-text" variant="muted">Muted surface text</Text>
+          </Card>
         </div>
 
         <div id="tile-310-host" style={{ width: 310 }}>
@@ -350,6 +357,80 @@ describe('Color, State, SplitLayout, TileStrip, DensityScope & BentoGrid', () =>
         );
       } finally {
         await ctx.close();
+      }
+    }
+  });
+
+  it('COLOR-03: tier-3 interactive Card strengthens muted ink only on S3 hover, clears APCA/WCAG, and restores rest/active', async () => {
+    const resolveColor = async (page: import('playwright').Page, selector: string, property: 'color' | 'backgroundColor') =>
+      page.locator(selector).evaluate((el, prop) => {
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        ctx.fillStyle = getComputedStyle(el)[prop as 'color' | 'backgroundColor'];
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+      }, property);
+
+    for (const theme of ['dark', 'light'] as const) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+      const page = await context.newPage();
+      try {
+        await page.goto(`${baseUrl}/?theme=${theme}`, { waitUntil: 'load' });
+        await page.waitForSelector('#muted-card-text');
+        const readProbe = async (token: string) =>
+          page.evaluate((cssVar) => {
+            const probe = document.createElement('span');
+            probe.style.color = `var(${cssVar})`;
+            document.body.appendChild(probe);
+            const value = getComputedStyle(probe).color;
+            probe.remove();
+            const ctx = document.createElement('canvas').getContext('2d')!;
+            ctx.fillStyle = value;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+            return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+          }, token);
+
+        const mutedProbe = await readProbe('--ink-muted');
+        const strongProbe = await readProbe('--ink-muted-on-surface-3-hover');
+        const surface3Probe = await readProbe('--surface-3');
+        const hoverBgProbe = await readProbe('--surface-3-hover');
+        const activeBgProbe = await readProbe('--surface-3-active');
+
+        const restText = await resolveColor(page, '#muted-card-text', 'color');
+        const restBg = await resolveColor(page, '#muted-card', 'backgroundColor');
+        assert.equal(restText, mutedProbe, `${theme}: resting muted text must use the documented rest token`);
+        assert.equal(restBg, surface3Probe, `${theme}: resting tier-3 Card sits on Surface 3`);
+        assert.ok(Math.abs(apcaContrast(restText, restBg)) >= APCA_THRESHOLDS.muted);
+        assert.ok(wcagContrast(restText, restBg) >= 4.5);
+
+        await page.hover('#muted-card');
+        await page.waitForTimeout(180);
+        const hoverText = await resolveColor(page, '#muted-card-text', 'color');
+        const hoverBg = await resolveColor(page, '#muted-card', 'backgroundColor');
+        assert.equal(hoverBg, hoverBgProbe, `${theme}: hovered Card uses --surface-3-hover`);
+        assert.equal(hoverText, strongProbe, `${theme}: hovered S3 muted text must switch to the stronger tier`);
+        assert.ok(Math.abs(apcaContrast(hoverText, hoverBg)) >= APCA_THRESHOLDS.muted);
+        assert.ok(wcagContrast(hoverText, hoverBg) >= 4.5);
+
+        const box = (await page.locator('#muted-card').boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(150);
+        const activeText = await resolveColor(page, '#muted-card-text', 'color');
+        const activeBg = await resolveColor(page, '#muted-card', 'backgroundColor');
+        assert.equal(activeBg, activeBgProbe, `${theme}: active Card uses --surface-3-active`);
+        assert.equal(activeText, mutedProbe, `${theme}: active state keeps the resting muted ink`);
+        await page.mouse.up();
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(180);
+
+        const restoredText = await resolveColor(page, '#muted-card-text', 'color');
+        const restoredBg = await resolveColor(page, '#muted-card', 'backgroundColor');
+        assert.equal(restoredText, mutedProbe, `${theme}: leaving hover must restore resting muted ink`);
+        assert.equal(restoredBg, surface3Probe, `${theme}: leaving hover must restore resting Surface 3`);
+      } finally {
+        await context.close();
       }
     }
   });

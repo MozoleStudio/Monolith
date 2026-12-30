@@ -84,9 +84,28 @@ describe('Dense TreeView stability', () => {
     try {
       await page.goto(`${harness.baseUrl}/?open=w1-w6`, { waitUntil: 'load' });
       await page.waitForSelector('[data-slot="tree-view"]');
-      await page.waitForTimeout(300);
-      await page.locator('[role="treeitem"]', { hasText: 'wave1-surfaces-actions' }).click();
-      await page.waitForTimeout(400);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() =>
+        Boolean(document.querySelector('[data-slot="tree-view"]')?.getAttribute('style')?.includes('--r')),
+      );
+      const w1Row = page.locator('[role="treeitem"]', { hasText: 'wave1-surfaces-actions' });
+      await w1Row.click();
+      await page.waitForFunction(
+        () => {
+          const tree = document.querySelector('[data-slot="tree-view"]');
+          if (!tree) return false;
+          const row = Array.from(tree.querySelectorAll('[role="treeitem"]')).find((el) =>
+            el.textContent?.includes('wave1-surfaces-actions'),
+          );
+          if (!row || row.getAttribute('aria-expanded') !== 'false') return false;
+          return tree.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
+        },
+        undefined,
+        { timeout: 2000 },
+      );
+      await page.evaluate(
+        () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+      );
       const result = await page.evaluate(
         () =>
           new Promise<{ changes: number; heights: number[] }>((resolve) => {

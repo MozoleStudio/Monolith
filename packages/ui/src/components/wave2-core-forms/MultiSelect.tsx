@@ -30,7 +30,7 @@ import { useReducedMotion } from '../../utils/reduced-motion.ts';
 import { useResizeSubscription } from '../../utils/resize-subscription.ts';
 import { controlType, flowingTextStyle } from '../../utils/typography.ts';
 import { INDICATOR_COLUMN_INSET, inlineInteriorPadding, interiorPaddingStyle } from '../interior-padding.ts';
-import { useModalLayerState, zLayer } from '../wave5-overlays/helpers.ts';
+import { useModalLayerState, usePopupClearancePx, zLayer } from '../wave5-overlays/helpers.ts';
 import { ScrollArea } from '../wave6-data-feedback/ScrollArea.tsx';
 import { useFieldScope } from './Field.tsx';
 import {
@@ -202,6 +202,7 @@ export function MultiSelect({
   style,
 }: MultiSelectProps) {
   const { density } = useMonolith();
+  const clearance = usePopupClearancePx(density);
   const { invalid: fieldInvalid, disabled: fieldDisabled, name: fieldName } = useFieldScope();
   const isInvalid = Boolean(invalid || fieldInvalid);
   const isDisabled = Boolean(disabled || fieldDisabled);
@@ -379,20 +380,21 @@ export function MultiSelect({
       extraSearchHeight +
       32;
     const popupHeight = popupElRef.current?.scrollHeight ?? estRowsHeight;
-    const spaceBelow = vh - triggerRect.bottom - 8;
-    const spaceAbove = triggerRect.top - 8;
+    const spaceBelow = vh - triggerRect.bottom - clearance;
+    const spaceAbove = triggerRect.top - clearance;
     const neededHeight = Math.min(280, popupHeight || 220);
     const placeAbove = spaceBelow < neededHeight && spaceAbove > spaceBelow;
-    const minWidth = triggerRect.width;
+    const maxWidth = Math.max(0, vw - 2 * clearance);
+    const minWidth = Math.min(triggerRect.width, maxWidth);
     const isRtl = portalDir === 'rtl' || getComputedStyle(container).direction === 'rtl';
     const measuredWidth = popupElRef.current?.offsetWidth ?? minWidth;
-    const popupWidth = Math.min(Math.max(minWidth, measuredWidth), Math.max(0, vw - 16));
+    const popupWidth = Math.min(Math.max(minWidth, measuredWidth), maxWidth);
     const desiredLeft = isRtl ? triggerRect.right - popupWidth : triggerRect.left;
-    const left = Math.max(8, Math.min(desiredLeft, Math.max(8, vw - popupWidth - 8)));
+    const left = Math.max(clearance, Math.min(desiredLeft, Math.max(clearance, vw - clearance - popupWidth)));
 
     if (placeAbove) {
-      const bottom = Math.max(8, vh - triggerRect.top + 6);
-      const availAbove = Math.max(0, triggerRect.top - 14);
+      const bottom = Math.max(clearance, vh - triggerRect.top + 6);
+      const availAbove = Math.max(0, triggerRect.top - clearance - 6);
       return {
         placement: 'top',
         bottom,
@@ -402,7 +404,7 @@ export function MultiSelect({
       };
     }
     const top = triggerRect.bottom + 6;
-    const availBelow = Math.max(0, vh - triggerRect.bottom - 14);
+    const availBelow = Math.max(0, vh - triggerRect.bottom - clearance - 6);
     return {
       placement: 'bottom',
       top,
@@ -410,7 +412,7 @@ export function MultiSelect({
       minWidth,
       maxHeight: availBelow,
     };
-  }, [extraSearchHeight, filteredOptions.length, itemHeight, portalDir]);
+  }, [clearance, extraSearchHeight, filteredOptions.length, itemHeight, portalDir]);
 
   const closePopup = useCallback((restoreFocus = false) => {
     setOpen(false);
@@ -869,7 +871,7 @@ export function MultiSelect({
               className={withHitArea(
                 'monolith-shape monolith-focusable flex items-center bg-transparent text-start outline-none',
                 selectedOptions.length === 0
-                  ? 'min-w-[4rem] flex-1 justify-between gap-[var(--space-tight)] min-h-[var(--ms-trigger-s)] pointer-coarse:min-h-[var(--touch-min)]'
+                  ? 'min-w-[min(100%,4rem)] flex-1 justify-between gap-[var(--space-tight)] min-h-[var(--ms-trigger-s)] pointer-coarse:min-h-[var(--touch-min)]'
                   : 'shrink-0 justify-center size-[var(--ms-trigger-s)] pointer-coarse:size-[var(--touch-min)]',
                 'cursor-pointer disabled:cursor-not-allowed',
                 getControlFontSize(size, density),
@@ -923,7 +925,7 @@ export function MultiSelect({
                         ? { bottom: `${popupPos.bottom ?? 8}px` }
                         : { top: `${popupPos?.top ?? 0}px` }),
                       minWidth: `${popupPos?.minWidth ?? 0}px`,
-                      maxWidth: 'calc(100vw - 2 * var(--space-tight))',
+                      maxWidth: 'calc(100vw - 2 * max(8px, var(--space-tight)))',
                       maxHeight: popupPos ? `${popupPos.maxHeight}px` : undefined,
                       zIndex: zLayer('modal', insideModal),
                       padding: `${popupPad}px`,
@@ -969,7 +971,7 @@ export function MultiSelect({
                           } as CSSProperties)}
                           className={cn(
                             'monolith-shape monolith-focusable w-full border border-[var(--border-strong)] hover:border-[var(--border-hover)] focus-visible:border-[var(--accent-focus)] transition-colors duration-[var(--dur-micro)] [transition-timing-function:var(--ease-n3)] focus-visible:[transition:none] bg-[var(--surface-1)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]',
-                            'h-[var(--ms-search-h)] pointer-coarse:min-h-[var(--touch-min)]',
+                            'min-h-[var(--ms-search-h)] pointer-coarse:min-h-[var(--touch-min)]',
                             controlType[density].primary,
                             'leading-tight',
                           )}

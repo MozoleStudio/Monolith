@@ -505,6 +505,28 @@ describe('Loader hysteresis and the pending state', () => {
       'The spinner must survive a completion that lands 100 ms after it became visible',
     );
 
+    const heldAfterFinish = await harness.evaluate(() => {
+      const read = (id: string, loaderSlot: string) => {
+        const button = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+        const loader = button?.querySelector<HTMLElement>(`[data-slot="${loaderSlot}"]`);
+        return {
+          ariaBusy: button?.getAttribute('aria-busy') ?? null,
+          pending: button?.getAttribute('data-pending') ?? null,
+          animating: loader?.classList.contains('animate-spin') ?? false,
+        };
+      };
+      return {
+        button: read('button-probe', 'button-loader'),
+        icon: read('icon-probe', 'icon-button-loader'),
+      };
+    });
+    assert.equal(heldAfterFinish.button.ariaBusy, null, 'work completion must clear aria-busy immediately');
+    assert.equal(heldAfterFinish.button.pending, null, 'work completion must clear data-pending immediately');
+    assert.equal(heldAfterFinish.button.animating, false, 'held loader must stop animating once work completes');
+    assert.equal(heldAfterFinish.icon.ariaBusy, null, 'IconButton completion must clear aria-busy immediately');
+    assert.equal(heldAfterFinish.icon.pending, null, 'IconButton completion must clear data-pending immediately');
+    assert.equal(heldAfterFinish.icon.animating, false, 'IconButton held loader must stop animating once work completes');
+
     await harness.clock.runFor(T_DOHERTY_MS + 300);
     const events = (await readLoaderEvents(harness)).filter(e => e.id === 'button-probe');
     const shown = events.find((event) => event.kind === 'paint');

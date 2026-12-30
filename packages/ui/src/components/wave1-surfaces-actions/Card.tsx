@@ -167,6 +167,8 @@ export function Card({
           cn(
             'monolith-focusable cursor-pointer hover:border-[var(--border-strong)]',
             INTERACTIVE_TIER_CLASSES[tier],
+            tier === 3 &&
+              'hover:[&:not(:active)]:[--ink-muted:var(--ink-muted-on-surface-3-hover)]',
             INTERACTIVE_HOVER_SHADOW[elevation],
           ),
         className,

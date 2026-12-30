@@ -347,7 +347,9 @@ describe('Overlay focus trapping, dismissal, and stacking', { concurrency: 3 }, 
       // 2. Select inside Dialog: Tab closes Select and advances to next control (#dlg-menu-trig), not corner Close
       await page.locator('#dlg-select-trig').click();
       await page.locator('#dlg-select-content').waitFor({ state: 'visible' });
-      await page.waitForTimeout(60);
+      await page.waitForFunction(() =>
+        Boolean(document.activeElement?.closest('#dlg-select-content')),
+      );
 
       await page.keyboard.press('Tab');
       await page.locator('#dlg-select-content').waitFor({ state: 'hidden' });

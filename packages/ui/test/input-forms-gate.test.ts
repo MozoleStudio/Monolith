@@ -85,7 +85,10 @@ test('the printed ch reservations are the exported limits and reach the styleshe
     resolve(repoRoot, 'packages/ui/src/components/wave3-advanced-forms/TagInput.tsx'),
     'utf8',
   );
-  assert.ok(tagInput.includes(`min-w-[${tagCh}ch]`), `TagInput must reserve the printed ${tagCh} ch`);
+  assert.ok(
+    tagInput.includes(`min-w-[min(100%,${tagCh}ch)]`),
+    `TagInput must reserve the printed ${tagCh} ch while capping at the available inline width`,
+  );
 });
 
 test('every anchored overlay width sits inside the printed range', () => {

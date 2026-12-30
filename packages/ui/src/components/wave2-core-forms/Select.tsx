@@ -28,7 +28,7 @@ import { cn } from '../../utils/cn.ts';
 import { useIsoLayoutEffect } from '../../utils/iso-layout-effect.ts';
 import { useResizeSubscription } from '../../utils/resize-subscription.ts';
 import { interiorPaddingStyle } from '../interior-padding.ts';
-import { mergeRadiusStyle, useModalLayerState, zLayer } from '../wave5-overlays/helpers.ts';
+import { mergeRadiusStyle, useModalLayerState, usePopupClearancePx, zLayer } from '../wave5-overlays/helpers.ts';
 import { ScrollArea } from '../wave6-data-feedback/ScrollArea.tsx';
 import { useFieldScope } from './Field.tsx';
 import {
@@ -391,7 +391,7 @@ function SelectPopupShell({
             } as CSSProperties,
           )}
           className={cn(
-            'monolith-shape [--glass-elevation:var(--shadow-2)] flex flex-col min-w-[min(max(var(--anchor-width,0px),var(--panel-menu-min)),var(--panel-dialog-lg),var(--available-width,calc(100vw-2*var(--space-tight))),calc(100vw-2*var(--space-tight)))] max-w-[min(var(--panel-dialog-lg),var(--available-width,calc(100vw-2*var(--space-tight))),calc(100vw-2*var(--space-tight)))] max-h-[min(var(--panel-list-max),var(--available-height))] overflow-hidden',
+            'monolith-shape [--glass-elevation:var(--shadow-2)] flex flex-col min-w-[min(max(var(--anchor-width,0px),var(--panel-menu-min)),var(--panel-dialog-lg),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))),calc(100vw-2*max(8px,var(--space-tight))))] max-w-[min(var(--panel-dialog-lg),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))),calc(100vw-2*max(8px,var(--space-tight))))] max-h-[min(var(--panel-list-max),var(--available-height))] overflow-hidden',
             surfaceClass,
             'monolith-popup-motion',
             'monolith-popup-pad',
@@ -447,6 +447,7 @@ export function SelectContent({
   ...props
 }: SelectContentProps) {
   const { density } = useMonolith();
+  const clearance = usePopupClearancePx(density);
   const anchorCtx = useContext(SelectAnchorContext);
   const anchorWidth = anchorCtx?.anchorWidth ?? 0;
   const popupMounted = anchorCtx?.popupMounted ?? true;
@@ -470,8 +471,9 @@ export function SelectContent({
             align={align}
             sideOffset={sideOffset}
             alignItemWithTrigger={alignItemWithTrigger}
+            collisionPadding={clearance}
             style={{ zIndex: zLayer('modal', insideModal) }}
-            className="z-[var(--z-modal)] max-w-[min(var(--panel-dialog-lg),var(--available-width,calc(100vw-2*var(--space-tight))),calc(100vw-2*var(--space-tight)))] outline-none"
+            className="z-[var(--z-modal)] max-w-[min(var(--panel-dialog-lg),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))),calc(100vw-2*max(8px,var(--space-tight))))] outline-none"
           >
             <SelectPopupShell
               anchorWidth={anchorWidth}

@@ -31,6 +31,7 @@ import {
   mergeStyleProp,
   resolvePopupZIndex,
   useModalLayerState,
+  usePopupClearancePx,
 } from './helpers.ts';
 
 const NATIVE_DISABLED_TAGS = new Set(['button', 'input', 'select', 'textarea', 'fieldset']);
@@ -237,10 +238,13 @@ export interface HoverCardPositionerProps extends ComponentPropsWithoutRef<typeo
  */
 export function HoverCardPositioner({ sideOffset = 8, className, style, ...props }: HoverCardPositionerProps) {
   const layer = useModalLayerState();
+  const { density } = useMonolith();
+  const clearance = usePopupClearancePx(density);
   return (
     <BasePreviewCard.Positioner
       data-slot="hover-card-positioner"
       sideOffset={sideOffset}
+      collisionPadding={clearance}
       style={mergeStyleProp({ zIndex: resolvePopupZIndex(layer) }, style)}
       className={mergeClassNameProp('z-[var(--z-modal)] outline-none', className)}
       {...props}

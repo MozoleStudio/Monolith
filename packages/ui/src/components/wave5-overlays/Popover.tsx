@@ -21,6 +21,7 @@ import {
   mergeStyleProp,
   resolvePopupZIndex,
   useModalLayerState,
+  usePopupClearancePx,
 } from './helpers.ts';
 import { controlType, pinnedControl } from '../../utils/typography.ts';
 
@@ -77,10 +78,13 @@ export interface PopoverPositionerProps extends ComponentPropsWithoutRef<typeof 
  */
 export function PopoverPositioner({ sideOffset = 8, className, style, ...props }: PopoverPositionerProps) {
   const layer = useModalLayerState();
+  const { density } = useMonolith();
+  const clearance = usePopupClearancePx(density);
   return (
     <BasePopover.Positioner
       data-slot="popover-positioner"
       sideOffset={sideOffset}
+      collisionPadding={clearance}
       style={mergeStyleProp({ zIndex: resolvePopupZIndex(layer) }, style)}
       className={mergeClassNameProp('z-[var(--z-modal)] outline-none', className)}
       {...props}

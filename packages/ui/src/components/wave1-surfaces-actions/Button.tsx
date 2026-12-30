@@ -277,7 +277,10 @@ export function Button({
           <Loader2
             data-slot="button-loader"
             size={size === 'xs' ? 12 : 15}
-            className="absolute inset-0 m-auto animate-spin motion-reduce:animate-none"
+            className={cn(
+              'absolute inset-0 m-auto motion-reduce:animate-none',
+              loading && 'animate-spin',
+            )}
             aria-hidden="true"
           />
         )}

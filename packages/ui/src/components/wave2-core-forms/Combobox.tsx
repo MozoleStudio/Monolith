@@ -22,7 +22,7 @@ import { useReducedMotion } from '../../utils/reduced-motion.ts';
 import { useResizeSubscription } from '../../utils/resize-subscription.ts';
 import { controlType, flowingTextStyle } from '../../utils/typography.ts';
 import { inlineInteriorPadding, interiorPaddingStyle } from '../interior-padding.ts';
-import { useModalLayerState, zLayer } from '../wave5-overlays/helpers.ts';
+import { useModalLayerState, usePopupClearancePx, zLayer } from '../wave5-overlays/helpers.ts';
 import { ScrollArea } from '../wave6-data-feedback/ScrollArea.tsx';
 import { Spinner } from '../wave6-data-feedback/Spinner.tsx';
 import { useFieldScope } from './Field.tsx';
@@ -142,6 +142,7 @@ export function Combobox({
   className,
 }: ComboboxProps) {
   const { density } = useMonolith();
+  const clearance = usePopupClearancePx(density);
   const { invalid: fieldInvalid, disabled: fieldDisabled, name: fieldName } = useFieldScope();
   const isInvalid = Boolean(invalid || fieldInvalid);
   const isDisabled = Boolean(disabled || fieldDisabled);
@@ -322,20 +323,21 @@ export function Combobox({
       listContentRef.current?.scrollHeight ??
       popupElRef.current?.scrollHeight ??
       estRowsHeight;
-    const spaceBelow = vh - triggerRect.bottom - 8;
-    const spaceAbove = triggerRect.top - 8;
+    const spaceBelow = vh - triggerRect.bottom - clearance;
+    const spaceAbove = triggerRect.top - clearance;
     const neededHeight = Math.min(260, popupHeight || 220);
     const placeAbove = spaceBelow < neededHeight && spaceAbove > spaceBelow;
-    const minWidth = triggerRect.width;
+    const maxWidth = Math.max(0, vw - 2 * clearance);
+    const minWidth = Math.min(triggerRect.width, maxWidth);
     const isRtl = portalDir === 'rtl' || getComputedStyle(container).direction === 'rtl';
     const measuredWidth = popupElRef.current?.offsetWidth ?? minWidth;
-    const popupWidth = Math.min(Math.max(minWidth, measuredWidth), Math.max(0, vw - 16));
+    const popupWidth = Math.min(Math.max(minWidth, measuredWidth), maxWidth);
     const desiredLeft = isRtl ? triggerRect.right - popupWidth : triggerRect.left;
-    const left = Math.max(8, Math.min(desiredLeft, Math.max(8, vw - popupWidth - 8)));
+    const left = Math.max(clearance, Math.min(desiredLeft, Math.max(clearance, vw - clearance - popupWidth)));
 
     if (placeAbove) {
-      const bottom = Math.max(8, vh - triggerRect.top + 6);
-      const availAbove = Math.max(0, triggerRect.top - 14);
+      const bottom = Math.max(clearance, vh - triggerRect.top + 6);
+      const availAbove = Math.max(0, triggerRect.top - clearance - 6);
       return {
         placement: 'top',
         bottom,
@@ -345,7 +347,7 @@ export function Combobox({
       };
     }
     const top = triggerRect.bottom + 6;
-    const availBelow = Math.max(0, vh - triggerRect.bottom - 14);
+    const availBelow = Math.max(0, vh - triggerRect.bottom - clearance - 6);
     return {
       placement: 'bottom',
       top,
@@ -353,7 +355,7 @@ export function Combobox({
       minWidth,
       maxHeight: availBelow,
     };
-  }, [filteredOptions.length, itemHeight, portalDir]);
+  }, [clearance, filteredOptions.length, itemHeight, portalDir]);
 
   const updatePopupPosition = useCallback(() => {
     const next = computePopupPosition();
@@ -704,7 +706,7 @@ export function Combobox({
           'monolith-shape flex w-full items-center gap-[var(--space-tight)] ps-[var(--cb-ps)] pe-[var(--cb-pe)]',
           multiple
             ? 'min-h-[var(--cb-h)] flex-wrap pointer-coarse:min-h-[max(var(--cb-h),calc(var(--touch-min)_+_2px))] pointer-coarse:pe-0'
-            : 'h-[var(--cb-h)] pointer-coarse:h-[max(var(--cb-h),calc(var(--touch-min)_+_2px))] pointer-coarse:pe-0',
+            : 'min-h-[var(--cb-h)] pointer-coarse:min-h-[max(var(--cb-h),calc(var(--touch-min)_+_2px))] pointer-coarse:pe-0',
           readOnly
             ? 'bg-[var(--surface-1)] text-[var(--ink-secondary)]'
             : 'bg-[var(--surface-2)] text-[var(--ink-primary)]',
@@ -816,8 +818,10 @@ export function Combobox({
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            'min-w-[4rem] flex-1 bg-transparent outline-none',
-            multiple ? 'min-h-[var(--precision-min)]' : 'h-full w-full',
+            'min-w-[min(100%,4rem)] flex-1 bg-transparent outline-none',
+            multiple
+              ? 'self-stretch min-h-[var(--precision-min)] pointer-coarse:min-h-[var(--touch-min)]'
+              : 'self-stretch',
             'text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]',
             'disabled:cursor-not-allowed',
             getControlFontSize(size, density),
@@ -915,7 +919,7 @@ export function Combobox({
                         ? { bottom: `${popupPos.bottom ?? 8}px` }
                         : { top: `${popupPos?.top ?? 0}px` }),
                       minWidth: `${popupPos?.minWidth ?? 0}px`,
-                      maxWidth: 'calc(100vw - 2 * var(--space-tight))',
+                      maxWidth: 'calc(100vw - 2 * max(8px, var(--space-tight)))',
                       zIndex: zLayer('modal', insideModal),
                     })}
                     className={cn(

@@ -371,8 +371,8 @@ export function TagInput({
               }}
               style={{ '--tag-chip-h': `${chipHeight}px` } as CSSProperties}
               className={cn(
-                'flex-1 min-w-[6ch] bg-transparent outline-none',
-                'h-[var(--tag-chip-h)] pointer-coarse:h-[var(--touch-min)]',
+                'flex-1 min-w-[min(100%,6ch)] bg-transparent outline-none',
+                'min-h-[var(--tag-chip-h)] pointer-coarse:min-h-[var(--touch-min)]',
                 'text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]',
                 isDense ? 'px-[var(--space-micro)]' : 'px-[var(--space-tight)]',
                 controlType[density].primary,

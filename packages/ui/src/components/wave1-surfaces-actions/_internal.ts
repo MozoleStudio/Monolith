@@ -91,8 +91,17 @@ export function resolveLayoutSpacingCss(options: {
     ? LAYOUT_STEP_TOKENS[step]
     : LAYOUT_LEVEL_TOKENS[level ?? fallbackLevel];
   const factor = LAYOUT_INTENSITY_FACTOR[intensity];
-  const scaled = factor === 1 ? baseToken : `calc(${baseToken} * ${factor})`;
   const resolvedLevel = step ? STEP_TO_LEVEL[step] : (level ?? fallbackLevel);
+  const isSectionStep =
+    step === 'section' || (step === undefined && resolvedLevel === 4);
+  let scaled = factor === 1 ? baseToken : `calc(${baseToken} * ${factor})`;
+  // Apply the intensity multiplier first, then enforce the hairline floor and section cap.
+  if (factor !== 1 && baseToken === LAYOUT_STEP_TOKENS.hairline) {
+    scaled = `max(var(--space-hairline), ${scaled})`;
+  }
+  if (factor > 1 && isSectionStep) {
+    scaled = `min(${scaled}, var(--section-cap))`;
+  }
   const floorToken = COMPACT_PRECEDING_LEVEL[resolvedLevel];
   return intensity === 'compact' && floorToken
     ? `max(calc(${floorToken} + var(--space-hairline)), ${scaled})`

@@ -35,6 +35,7 @@ import {
   mergeRadiusStyle,
   mergeStyleProp,
   registerOpenTooltip,
+  usePopupClearancePx,
   zLayer,
 } from './helpers.ts';
 import { pinnedControl } from '../../utils/typography.ts';
@@ -179,12 +180,18 @@ export interface TooltipPositionerProps extends ComponentPropsWithoutRef<typeof 
  * internally via `side`, `align`, and `sideOffset`.
  */
 export function TooltipPositioner({ sideOffset = 6, className, style, ...props }: TooltipPositionerProps) {
+  const { density } = useMonolith();
+  const clearance = usePopupClearancePx(density);
   return (
     <BaseTooltip.Positioner
       data-slot="tooltip-positioner"
       sideOffset={sideOffset}
+      collisionPadding={clearance}
       style={mergeStyleProp({ zIndex: zLayer('toast') }, style)}
-      className={mergeClassNameProp('z-[var(--z-toast)] outline-none', className)}
+      className={mergeClassNameProp(
+        'z-[var(--z-toast)] max-w-[calc(100vw-2*max(8px,var(--space-tight)))] outline-none',
+        className,
+      )}
       {...props}
     />
   );
@@ -299,7 +306,7 @@ function TooltipPopupShell({
       } as CSSProperties)}
       className={mergeClassNameProp(
         cn(
-          'monolith-shape [--glass-elevation:var(--shadow-2)] relative max-w-[var(--panel-tooltip-max)] select-none outline-none',
+          'monolith-shape [--glass-elevation:var(--shadow-2)] relative max-w-[min(var(--panel-tooltip-max),calc(100vw-2*max(8px,var(--space-tight))))] select-none outline-none [overflow-wrap:anywhere]',
           surfaceClass,
           'monolith-popup-motion [--popup-settle:var(--popup-settle-compact)]',
           'monolith-popup-pad-x monolith-popup-pad-y',

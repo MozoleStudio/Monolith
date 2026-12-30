@@ -8,7 +8,6 @@ import {
   ConcentricProvider,
   FrostedOverlayScope,
   MonolithPortalScope,
-  useConcentricRadius,
   useFrostedAncestorSurface,
   useLocalDirection,
   useMeasuredRadius,
@@ -25,7 +24,7 @@ import {
   interiorPaddingStyle,
 } from '../interior-padding.ts';
 import { useFieldScope } from '../wave2-core-forms/Field.tsx';
-import { useModalLayerState, zLayer } from '../wave5-overlays/helpers.ts';
+import { useModalLayerState, usePopupClearancePx, zLayer } from '../wave5-overlays/helpers.ts';
 import { TimeWheelColumn } from '../time-wheel.tsx';
 import { SCROLLBAR_MIN_EDGE, SCROLLBAR_TRACK_PX } from '../wave6-data-feedback/ScrollArea.tsx';
 import type { TimeWheelItem, TimeWheelSource } from '../time-wheel.tsx';
@@ -146,6 +145,7 @@ export function TimePicker({
   style,
 }: TimePickerProps) {
   const { density } = useMonolith();
+  const clearance = usePopupClearancePx(density);
   const {
     invalid: fieldInvalid,
     disabled: fieldDisabled,
@@ -270,7 +270,8 @@ export function TimePicker({
   const triggerHeight = isDense
     ? CONTROL_HEIGHTS.dense.md
     : CONTROL_HEIGHTS.editorial.md;
-  const triggerRadius = useConcentricRadius(triggerHeight, 0);
+  const { radius: triggerRadius, measureRef: triggerMeasureRef } =
+    useMeasuredRadius<HTMLDivElement>(rootRef, triggerHeight, 0);
   const { radius: clearBtnRadius, measureRef: clearBtnRef } =
     useMeasuredRadius<HTMLButtonElement>(null, CONTROL_HEIGHTS[density].xs, 0);
   const estPopupShortSide = estimateTimePickerShortSide(format, density);
@@ -348,7 +349,7 @@ export function TimePicker({
       }}
     >
       <div
-        ref={rootRef}
+        ref={triggerMeasureRef}
         data-slot="time-picker"
         style={style}
         className={cn('relative inline-flex max-w-full items-center', className)}
@@ -364,18 +365,22 @@ export function TimePicker({
               disabled={isDisabled}
               aria-label={triggerAriaLabel}
               {...(triggerLabelledBy ? { 'aria-labelledby': triggerLabelledBy } : {})}
-              style={shapeStyle(triggerRadius, {
-                height: `${triggerHeight}px`,
-                ...(showClear
-                  ? {
-                      paddingInlineStart: inlineInteriorPadding(triggerRadius),
-                      paddingInlineEnd: 'var(--ctrl-sm)',
-                    }
-                  : interiorPaddingStyle(triggerRadius)),
-              })}
+              style={
+                {
+                  '--tp-h': `${triggerHeight}px`,
+                  ...shapeStyle(triggerRadius, {
+                    ...(showClear
+                      ? {
+                          paddingInlineStart: inlineInteriorPadding(triggerRadius),
+                          paddingInlineEnd: 'var(--ctrl-sm)',
+                        }
+                      : interiorPaddingStyle(triggerRadius)),
+                  }),
+                } as CSSProperties
+              }
               className={cn(
                 'monolith-shape monolith-focusable inline-flex w-full min-w-[min(100%,11rem)] items-center justify-between gap-[var(--space-snug)]',
-                'pointer-coarse:min-h-[var(--touch-min)]',
+                'min-h-[var(--tp-h)] pointer-coarse:min-h-[max(var(--tp-h),var(--touch-min))]',
                 controlType[density].primary,
                 'leading-tight',
                 'border bg-[var(--surface-2)] transition-colors duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
@@ -388,7 +393,7 @@ export function TimePicker({
                   : 'cursor-pointer',
               )}
             >
-              <span className="inline-flex items-center gap-[var(--space-tight)] truncate">
+              <span className="inline-flex min-w-0 items-center gap-[var(--space-tight)]">
                 <Clock
                   size={isDense ? 12 : 15}
                   className="shrink-0 text-[var(--ink-secondary)]"
@@ -397,7 +402,7 @@ export function TimePicker({
                 <span
                   id={valueId}
                   className={cn(
-                    'truncate tabular-nums',
+                    'min-w-0 tabular-nums [overflow-wrap:anywhere]',
                     displayValue
                       ? 'text-[var(--ink-primary)]'
                       : 'text-[var(--ink-muted)]',
@@ -433,9 +438,9 @@ export function TimePicker({
           <Popover.Positioner
             sideOffset={6}
             align="start"
-            collisionPadding={8}
+            collisionPadding={clearance}
             style={{ zIndex: zLayer('modal', insideModal) }}
-            className="z-[var(--z-modal)] max-w-[calc(100vw-2*var(--space-tight))]"
+            className="z-[var(--z-modal)] max-w-[calc(100vw-2*max(8px,var(--space-tight)))]"
           >
             <FrostedOverlayScope steppedDown={isSteppedDown}>
               <ConcentricProvider
