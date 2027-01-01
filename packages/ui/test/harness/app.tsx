@@ -27,6 +27,7 @@ import {
   ToggleGroup,
 } from '@mozole/monolith';
 import type { Density, ThemePolarity } from '@mozole/monolith/core';
+import { MonolithWordmark } from './brand.tsx';
 import { COMPONENT_FIXTURE_MAP, COMPONENT_FIXTURES } from './fixtures.tsx';
 
 function readRoute(): { kind: 'home' | 'scroll' | 'component'; slug?: string } {
@@ -155,7 +156,7 @@ function HarnessApp() {
             <FloatingNav
               layout="split"
               sticky={false}
-              brand={<span className="text-sm font-semibold tracking-tight">Monolith</span>}
+              brand={<MonolithWordmark height={15} />}
               switcher={
                 <ToggleGroup
                   bare

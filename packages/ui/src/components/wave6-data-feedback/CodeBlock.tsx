@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { CONTROL_HEIGHTS, cornerClearance } from '@mozole/monolith-core';
+import { CONTROL_HEIGHTS, cornerClearance, cornerRadius } from '@mozole/monolith-core';
 import {
   getSafePadding,
   useMeasuredRadius,
@@ -13,12 +13,26 @@ import { interiorPaddingStyleXY } from '../interior-padding.ts';
 import { SCROLLBAR_MIN_EDGE, SCROLLBAR_TRACK_PX, ScrollArea } from './ScrollArea.tsx';
 import { controlType, pinnedControl } from '../../utils/typography.ts';
 
+export type CodeBlockCopyVariant = 'ghost' | 'button';
+
 export interface CodeBlockProps {
   code: string;
   title?: string;
   language?: string;
+  /** Optional leading icon placed alongside or in place of the compact language badge before the title. */
+  icon?: ReactNode;
   showLineNumbers?: boolean;
   copyable?: boolean;
+  /** Visual style for the copy action: borderless color-shift icon ('ghost', default) or framed 'button'. */
+  copyVariant?: CodeBlockCopyVariant;
+  /** Custom idle icon for the copy action. */
+  copyIcon?: ReactNode;
+  /** Custom confirmed icon for the copied state. */
+  copiedIcon?: ReactNode;
+  /** Text label used when `copyVariant="button"`. */
+  copyLabel?: ReactNode;
+  /** Confirmed text label used when `copyVariant="button"`. */
+  copiedLabel?: ReactNode;
   wrap?: boolean;
   className?: string;
   style?: CSSProperties;
@@ -28,8 +42,14 @@ export function CodeBlock({
   code,
   title,
   language,
+  icon,
   showLineNumbers = false,
   copyable = true,
+  copyVariant = 'ghost',
+  copyIcon,
+  copiedIcon,
+  copyLabel = 'Copy',
+  copiedLabel = 'Copied',
   wrap = false,
   className,
   style,
@@ -41,8 +61,16 @@ export function CodeBlock({
   const estimatedShortSide =
     lines.length <= 2 ? (isDense ? 104 : 120) : lines.length <= 6 ? (isDense ? 140 : 160) : 220;
   const { radius, measureRef } = useMeasuredRadius<HTMLDivElement>(null, estimatedShortSide, 0);
-  const { radius: btnRadius, measureRef: btnRef } = useMeasuredRadius<HTMLButtonElement>(null, CONTROL_HEIGHTS[density].sm, 0);
-  const { radius: langBadgeRadius, measureRef: langBadgeRef } = useMeasuredRadius<HTMLSpanElement>(null, CONTROL_HEIGHTS[density].xs, 0);
+  const { radius: btnRadius, measureRef: btnRef } = useMeasuredRadius<HTMLButtonElement>(
+    null,
+    CONTROL_HEIGHTS[density].sm,
+    0,
+  );
+  const { radius: langBadgeRadius, measureRef: langBadgeRef } = useMeasuredRadius<HTMLSpanElement>(
+    null,
+    24,
+    0,
+  );
   const [copied, setCopied] = useState(false);
   const [overflow, setOverflow] = useState({ start: false, end: false });
   const preRef = useRef<HTMLPreElement>(null);
@@ -122,11 +150,23 @@ export function CodeBlock({
     }
   };
 
-  const hasHeader = Boolean(title || language || copyable);
+  const hasHeader = Boolean(icon || title || language || copyable);
   const pad = getSafePadding(radius);
   const scrollCornerInset = Math.max(Math.ceil(cornerClearance(radius)), pad.x);
   const trackEdgeOffset = Math.max(SCROLLBAR_MIN_EDGE, Math.floor((pad.y - SCROLLBAR_TRACK_PX) / 2));
   const preBottomPad = Math.max(pad.y + 4, trackEdgeOffset + 10);
+  const ghostIconSize = isDense ? 12 : 15;
+  const ghostFocusRadius = cornerRadius(24, 0, density);
+
+  const renderedCopyIcon = copied
+    ? (copiedIcon ?? (
+        <Check
+          size={ghostIconSize}
+          className="text-[var(--status-success-ink)]"
+          aria-hidden="true"
+        />
+      ))
+    : (copyIcon ?? <Copy size={ghostIconSize} aria-hidden="true" />);
 
   return (
     <div
@@ -146,63 +186,74 @@ export function CodeBlock({
           style={{
             paddingLeft: `${pad.x}px`,
             paddingRight: `${pad.x}px`,
-            paddingTop: `${pad.clearance}px`,
-            paddingBottom: `${pad.clearance}px`,
+            paddingTop: `${Math.max(pad.clearance, 5)}px`,
+            paddingBottom: `${Math.max(pad.clearance, 5)}px`,
           }}
         >
-          <div className="flex min-w-0 items-center gap-[var(--space-tight)]">
+          <div className="flex min-w-0 items-center gap-[var(--space-micro)]">
+            {(icon || language) && (
+              <span
+                ref={language ? langBadgeRef : undefined}
+                data-slot="code-block-language"
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-[var(--space-hairline)] leading-none text-[var(--ink-muted)]',
+                  language
+                    ? `monolith-shape h-[var(--precision-min)] border border-[var(--border-subtle)] bg-[var(--surface-1)]/80 px-[var(--space-micro)] font-mono ${pinnedControl.denseSecondary} uppercase tracking-wider`
+                    : 'text-[var(--ink-secondary)]',
+                )}
+                style={language ? ({ '--r': `${langBadgeRadius.toFixed(2)}px` } as CSSProperties) : undefined}
+              >
+                {icon && <span className="inline-flex shrink-0 items-center">{icon}</span>}
+                {language && <span>{language}</span>}
+              </span>
+            )}
             {title && (
               <span className={`truncate font-mono ${controlType[density].secondary} font-medium text-[var(--ink-primary)]`}>
                 {title}
               </span>
             )}
-            {language && (
-              <span
-                ref={langBadgeRef}
-                className={`monolith-shape bg-[var(--surface-1)] font-mono ${pinnedControl.denseSecondary} uppercase tracking-wider text-[var(--ink-muted)]`}
+          </div>
+
+          {copyable &&
+            (copyVariant === 'ghost' ? (
+              <button
+                type="button"
+                data-slot="code-block-copy"
+                data-copy-variant="ghost"
+                onClick={handleCopy}
+                aria-label={copied ? 'Copied to clipboard' : 'Copy code'}
+                title={copied ? 'Copied' : 'Copy code'}
+                className={withHitArea(
+                  'monolith-shape monolith-focusable inline-flex h-[var(--precision-min)] w-[var(--precision-min)] shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[var(--ink-muted)] transition-colors duration-[var(--dur-micro)] ease-[var(--ease-n3)] active:duration-0 hover:text-[var(--ink-primary)] pointer-coarse:h-[var(--touch-min)] pointer-coarse:w-[var(--touch-min)]',
+                )}
+                style={{ '--r': `${ghostFocusRadius.toFixed(2)}px` } as CSSProperties}
+              >
+                {renderedCopyIcon}
+              </button>
+            ) : (
+              <button
+                ref={btnRef}
+                type="button"
+                data-slot="code-block-copy"
+                data-copy-variant="button"
+                onClick={handleCopy}
+                aria-label={copied ? 'Copied to clipboard' : 'Copy code'}
+                className={withHitArea(
+                  'monolith-shape monolith-focusable-inset inline-flex shrink-0 cursor-pointer items-center gap-[var(--space-micro)] border border-[var(--border-strong)] bg-[var(--surface-1)] leading-none text-[var(--ink-secondary)] transition-colors duration-[var(--dur-micro)] active:duration-0 hover:border-[var(--border-hover)] hover:text-[var(--ink-primary)] pointer-coarse:min-h-[var(--touch-min)]',
+                  controlType[density].secondary,
+                )}
                 style={
                   {
-                    '--r': `${langBadgeRadius.toFixed(2)}px`,
-                    ...interiorPaddingStyleXY(langBadgeRadius),
+                    '--r': `${btnRadius.toFixed(2)}px`,
+                    '--focus-inset-border': '1px',
+                    ...interiorPaddingStyleXY(btnRadius),
                   } as CSSProperties
                 }
               >
-                {language}
-              </span>
-            )}
-          </div>
-
-          {copyable && (
-            <button
-              ref={btnRef}
-              type="button"
-              onClick={handleCopy}
-              aria-label={copied ? 'Copied to clipboard' : 'Copy code'}
-              className={withHitArea(
-                'monolith-shape monolith-focusable-inset inline-flex items-center gap-[var(--space-micro)] border border-[var(--border-strong)] bg-[var(--surface-1)] leading-none text-[var(--ink-secondary)] transition-colors duration-[var(--dur-micro)] active:duration-0 hover:border-[var(--border-hover)] hover:text-[var(--ink-primary)] pointer-coarse:min-h-[var(--touch-min)]',
-                controlType[density].secondary,
-              )}
-              style={
-                {
-                  '--r': `${btnRadius.toFixed(2)}px`,
-                  '--focus-inset-border': '1px',
-                  ...interiorPaddingStyleXY(btnRadius),
-                } as CSSProperties
-              }
-            >
-              {copied ? (
-                <>
-                  <Check size={isDense ? 12 : 15} className="text-[var(--status-success-ink)]" aria-hidden="true" />
-                  <span>Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy size={isDense ? 12 : 15} aria-hidden="true" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
-          )}
+                {renderedCopyIcon}
+                <span>{copied ? copiedLabel : copyLabel}</span>
+              </button>
+            ))}
           <span className="sr-only" aria-live="polite">
             {copied ? 'Code copied to clipboard' : ''}
           </span>

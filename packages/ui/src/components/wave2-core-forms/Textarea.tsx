@@ -168,7 +168,7 @@ export function Textarea({
           ...style,
         })}
         className={cn(
-          'monolith-shape monolith-focusable block w-full [&::-webkit-resizer]:hidden',
+          'monolith-shape monolith-focusable block w-full [&::-webkit-resizer]:hidden [@supports_not_selector(::-webkit-resizer)]:resize-none',
           'bg-[var(--surface-2)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]',
           'read-only:bg-[var(--surface-1)] read-only:text-[var(--ink-secondary)]',
           'border transition-colors duration-[var(--dur-micro)] [transition-timing-function:var(--ease-n3)] focus-visible:[transition:none]',

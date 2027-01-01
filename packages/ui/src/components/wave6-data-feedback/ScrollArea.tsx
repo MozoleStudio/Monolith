@@ -204,10 +204,11 @@ export function ScrollArea({
     localDir === 'rtl' || localDir === 'ltr' ? localDir : contextDir;
   const [hostInsets, setHostInsets] = useState<HostCornerInsets>(NO_HOST_INSETS);
   const [hostRadius, setHostRadius] = useState(0);
+  const [hostWallGap, setHostWallGap] = useState(0);
   const [ownBorder, setOwnBorder] = useState(0);
   const [hasOverflowX, setHasOverflowX] = useState(false);
   const [hasOverflowY, setHasOverflowY] = useState(false);
-  const [viewportEndPad, setViewportEndPad] = useState(0);
+  const [existingPad, setExistingPad] = useState({ top: 0, bottom: 0, start: 0, end: 0 });
   const assignRoot = useCallback(
     (node: HTMLDivElement | null) => {
       rootRef.current = node;
@@ -229,7 +230,11 @@ export function ScrollArea({
   );
   const trackRadius = cornerRadius(6, 0, density);
   const effectiveCornerRadius = flush ? hostRadius : radius;
-  const trackEdgeOffset = trackEdgeOffsetProp ?? scrollbarEdgeOffset(effectiveCornerRadius);
+  const defaultEdgeOffset =
+    flush && hostRadius > 0
+      ? Math.max(SCROLLBAR_MIN_EDGE, scrollbarEdgeOffset(hostRadius) - hostWallGap)
+      : scrollbarEdgeOffset(effectiveCornerRadius);
+  const trackEdgeOffset = trackEdgeOffsetProp ?? defaultEdgeOffset;
   const defaultCornerInset = flush
     ? SCROLLBAR_MIN_EDGE
     : trackEndInset(radius, trackEdgeOffset, ownBorder);
@@ -242,6 +247,7 @@ export function ScrollArea({
     if (!rootEl) {
       setHostInsets((prev) => (prev === NO_HOST_INSETS ? prev : NO_HOST_INSETS));
       setHostRadius(0);
+      setHostWallGap(0);
       setOwnBorder(0);
       return;
     }
@@ -258,17 +264,33 @@ export function ScrollArea({
         );
         setOwnBorder((prev) => (prev === maxB ? prev : maxB));
         setHostRadius(0);
+        setHostWallGap(0);
         setHostInsets((prev) => (prev === NO_HOST_INSETS ? prev : NO_HOST_INSETS));
         return;
       }
       if (!host) {
         setHostRadius(0);
+        setHostWallGap(0);
         setHostInsets((prev) => (prev === NO_HOST_INSETS ? prev : NO_HOST_INSETS));
         return;
       }
       const hs = getComputedStyle(host);
       const nextRadius = Number.parseFloat(hs.getPropertyValue('--r')) || 0;
-      const edge = trackEdgeOffsetProp ?? scrollbarEdgeOffset(nextRadius);
+      const rRect = rootEl.getBoundingClientRect();
+      const hRect = host.getBoundingClientRect();
+      const onLeft =
+        (verticalScrollbarSide === 'start' && !rtl) ||
+        (verticalScrollbarSide === 'end' && rtl);
+      const bSide = onLeft
+        ? Number.parseFloat(hs.borderLeftWidth) || 0
+        : Number.parseFloat(hs.borderRightWidth) || 0;
+      const nextWallGap = Math.max(
+        0,
+        Math.round((onLeft ? rRect.left - hRect.left : hRect.right - rRect.right) - bSide),
+      );
+      const edge =
+        trackEdgeOffsetProp ??
+        Math.max(SCROLLBAR_MIN_EDGE, scrollbarEdgeOffset(nextRadius) - nextWallGap);
       const { insets } = measureHostCornerInsets(
         rootEl,
         host,
@@ -278,6 +300,7 @@ export function ScrollArea({
         rtl,
       );
       setHostRadius((prev) => (prev === nextRadius ? prev : nextRadius));
+      setHostWallGap((prev) => (prev === nextWallGap ? prev : nextWallGap));
       setHostInsets((prev) =>
         prev.top === insets.top &&
         prev.bottom === insets.bottom &&
@@ -329,39 +352,70 @@ export function ScrollArea({
   }, [rootEl, showHorizontal]);
 
   useIsoLayoutEffect(() => {
-    if (!rootEl || !showVertical) {
+    if (!rootEl) {
       setHasOverflowY(false);
-      setViewportEndPad(0);
+      setExistingPad({ top: 0, bottom: 0, start: 0, end: 0 });
       return;
     }
-    const syncVerticalGutter = () => {
+    const syncContentMetrics = () => {
       const vp = viewportElRef.current;
-      const overflowing =
-        rootEl.hasAttribute('data-has-overflow-y') ||
-        Boolean(vp && vp.scrollHeight > vp.clientHeight + 1);
+      const overflowing = showVertical
+        ? rootEl.hasAttribute('data-has-overflow-y') ||
+          Boolean(vp && vp.scrollHeight > vp.clientHeight + 1)
+        : false;
       setHasOverflowY((prev) => (prev === overflowing ? prev : overflowing));
-      if (vp && reserveGutter) {
+      if (vp) {
         const vs = getComputedStyle(vp);
-        const padKey =
-          verticalScrollbarSide === 'start' ? 'paddingInlineStart' : 'paddingInlineEnd';
-        const padEnd = Number.parseFloat(vs[padKey]) || 0;
-        setViewportEndPad((prev) => (Math.abs(prev - padEnd) < 0.5 ? prev : padEnd));
+        let top = Number.parseFloat(vs.paddingBlockStart) || 0;
+        let bottom = Number.parseFloat(vs.paddingBlockEnd) || 0;
+        let start = Number.parseFloat(vs.paddingInlineStart) || 0;
+        let end = Number.parseFloat(vs.paddingInlineEnd) || 0;
+        // When the viewport itself is unpadded and wraps a single padded container (e.g. a
+        // <Stack> or listbox wrapper), count that child's inset toward the shell clearance and
+        // track gutter floors so ScrollArea never stacks double padding onto consumer layouts.
+        const contentEl = vp.firstElementChild;
+        const singleChild =
+          contentEl && contentEl.children.length === 1 ? contentEl.firstElementChild : null;
+        if (singleChild instanceof HTMLElement) {
+          const cs = getComputedStyle(singleChild);
+          top += Number.parseFloat(cs.paddingBlockStart) || 0;
+          bottom += Number.parseFloat(cs.paddingBlockEnd) || 0;
+          start += Number.parseFloat(cs.paddingInlineStart) || 0;
+          end += Number.parseFloat(cs.paddingInlineEnd) || 0;
+        }
+        setExistingPad((prev) =>
+          Math.abs(prev.top - top) < 0.5 &&
+          Math.abs(prev.bottom - bottom) < 0.5 &&
+          Math.abs(prev.start - start) < 0.5 &&
+          Math.abs(prev.end - end) < 0.5
+            ? prev
+            : { top, bottom, start, end },
+        );
       } else {
-        setViewportEndPad(0);
+        setExistingPad((prev) =>
+          prev.top === 0 && prev.bottom === 0 && prev.start === 0 && prev.end === 0
+            ? prev
+            : { top: 0, bottom: 0, start: 0, end: 0 },
+        );
       }
     };
-    syncVerticalGutter();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncVerticalGutter) : null;
+    syncContentMetrics();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncContentMetrics) : null;
     if (ro) {
       ro.observe(rootEl);
       const vp = viewportElRef.current;
       if (vp) {
         ro.observe(vp);
-        if (vp.firstElementChild) ro.observe(vp.firstElementChild);
+        if (vp.firstElementChild) {
+          ro.observe(vp.firstElementChild);
+          if (vp.firstElementChild.children.length === 1 && vp.firstElementChild.firstElementChild) {
+            ro.observe(vp.firstElementChild.firstElementChild);
+          }
+        }
       }
     }
     const mo =
-      typeof MutationObserver !== 'undefined' ? new MutationObserver(syncVerticalGutter) : null;
+      typeof MutationObserver !== 'undefined' ? new MutationObserver(syncContentMetrics) : null;
     mo?.observe(rootEl, { attributes: true, attributeFilter: ['data-has-overflow-y'] });
     return () => {
       ro?.disconnect();
@@ -372,32 +426,34 @@ export function ScrollArea({
   // A standalone rounded host keeps its content off the corner curve (docs: Corner Clearance).
   const shellInset = flush ? 0 : Math.ceil(cornerClearance(radius));
   const needsVerticalGutter = Boolean(reserveGutter && showVertical && hasOverflowY);
-  const remainingGutterPx = Math.max(0, gutterPx - viewportEndPad);
-  const inlineEndInsetPx = Math.max(
+  const startFloorPx = Math.max(
     flush ? 0 : shellInset,
-    needsVerticalGutter ? remainingGutterPx : 0,
+    needsVerticalGutter && verticalScrollbarSide === 'start' ? gutterPx : 0,
   );
-  const shellInsetStyle: CSSProperties | undefined =
-    flush && inlineEndInsetPx === 0
-      ? undefined
-      : {
-          ...(!flush
-            ? {
-                paddingBlockStart: `${shellInset}px`,
-                paddingInlineStart: `${shellInset}px`,
-                paddingInlineEnd: `${shellInset}px`,
-              }
-            : undefined),
-          ...(inlineEndInsetPx > 0
-            ? verticalScrollbarSide === 'start'
-              ? { paddingInlineStart: `${inlineEndInsetPx}px` }
-              : { paddingInlineEnd: `${inlineEndInsetPx}px` }
-            : undefined),
-        };
+  const endFloorPx = Math.max(
+    flush ? 0 : shellInset,
+    needsVerticalGutter && verticalScrollbarSide === 'end' ? gutterPx : 0,
+  );
+  const padTopPx = flush ? 0 : Math.max(0, shellInset - existingPad.top);
+  const padBottomPx = flush ? 0 : Math.max(0, shellInset - existingPad.bottom);
+  const padStartPx = Math.max(0, startFloorPx - existingPad.start);
+  const padEndPx = Math.max(0, endFloorPx - existingPad.end);
   const effectiveOverflowX = Boolean(rootEl && showHorizontal && reserveGutter === true && hasOverflowX);
   const bottomGutterPx = effectiveOverflowX
     ? Math.max(flush ? 0 : shellInset, gutterPx)
     : 0;
+  const effectivePadBottomPx = bottomGutterPx === 0 ? padBottomPx : 0;
+  const shellInsetStyle: CSSProperties | undefined =
+    padTopPx === 0 && effectivePadBottomPx === 0 && padStartPx === 0 && padEndPx === 0
+      ? undefined
+      : {
+          ...(padTopPx > 0 ? { paddingBlockStart: `${padTopPx}px` } : undefined),
+          ...(effectivePadBottomPx > 0
+            ? { paddingBlockEnd: `${effectivePadBottomPx}px` }
+            : undefined),
+          ...(padStartPx > 0 ? { paddingInlineStart: `${padStartPx}px` } : undefined),
+          ...(padEndPx > 0 ? { paddingInlineEnd: `${padEndPx}px` } : undefined),
+        };
   const resolvedMaxHeight =
     typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight;
   const baseViewportMaxHeight = style?.maxHeight ?? resolvedMaxHeight;
@@ -507,10 +563,7 @@ export function ScrollArea({
         >
           <BaseScrollArea.Content
             {...(contentRender ? { render: contentRender } : undefined)}
-            className={cn(
-              !flush && bottomGutterPx === 0 && 'pb-[var(--shell-inset)]',
-              contentClassName,
-            )}
+            className={cn(contentClassName)}
             style={{
               '--scroll-gutter': `${gutterPx}px`,
               '--shell-inset': `${shellInset}px`,

@@ -230,14 +230,17 @@ function inspectTooltipContentMetrics(node: ReactNode): { textLength: number; li
 }
 
 function estimateTooltipShortSide(density: Density, children: ReactNode): number {
-  const baseShortSide = density === 'dense' ? 26 : 32;
+  const baseShortSide = density === 'dense' ? 32 : 40;
   const { textLength, lineBreaks } = inspectTooltipContentMetrics(children);
+  // `--panel-tooltip-max` is 30ch (~225px at 12px); proportional 12px text fits ~38-42 chars
+  // on a single line. Guessing multi-line too early inflates R and pad-x, trapping short
+  // single-line hints in a wrapped 2-line hysteresis fixed point.
   const estimatedLines = Math.max(
     lineBreaks > 0 ? lineBreaks + 1 : 1,
-    Math.ceil(textLength / 26),
+    textLength > 40 ? Math.ceil(textLength / 36) : 1,
   );
   if (estimatedLines <= 1) return baseShortSide;
-  const lineHeight = density === 'dense' ? 17.5 : 19.5;
+  const lineHeight = 16.5;
   const contentHeight = Math.min(5, estimatedLines) * lineHeight;
   let shortSide = Math.max(baseShortSide, contentHeight + 16);
   for (let i = 0; i < 3; i += 1) {
@@ -245,6 +248,13 @@ function estimateTooltipShortSide(density: Density, children: ReactNode): number
     shortSide = Math.max(baseShortSide, contentHeight + blockInteriorPadding(r) * 2);
   }
   return shortSide;
+}
+
+function resolveTooltipInlinePadding(radius: number, shortSide: number): number {
+  // Single-line compact hints use inline padding (P = R); wrapped multi-line tooltips are
+  // rectangular text blocks and use block padding (P = ceil(R / gamma)) so side insets do
+  // not choke the 30ch text column.
+  return shortSide > 48 ? blockInteriorPadding(radius) : inlineInteriorPadding(radius);
 }
 
 function TooltipPopupShell({
@@ -279,14 +289,18 @@ function TooltipPopupShell({
       density,
       (nextRadius) => {
         if (!el) return;
-        el.style.setProperty('--monolith-popup-pad-x', `${inlineInteriorPadding(nextRadius)}px`);
+        const nextShortSide = Math.min(el.offsetWidth, el.offsetHeight);
+        el.style.setProperty(
+          '--monolith-popup-pad-x',
+          `${resolveTooltipInlinePadding(nextRadius, nextShortSide)}px`,
+        );
         el.style.setProperty('--monolith-popup-pad-y', `${blockInteriorPadding(nextRadius)}px`);
       },
       false,
     );
   }, [density, children]);
 
-  const { radius, measureRef } = useMeasuredRadius<HTMLDivElement>(
+  const { radius, shortSide, measureRef } = useMeasuredRadius<HTMLDivElement>(
     popupNodeRef,
     fallbackShortSide,
     0,
@@ -301,7 +315,7 @@ function TooltipPopupShell({
       {...props}
       ref={measureRef}
       style={mergeRadiusStyle(radius, style, {
-        '--monolith-popup-pad-x': `${inlineInteriorPadding(radius)}px`,
+        '--monolith-popup-pad-x': `${resolveTooltipInlinePadding(radius, shortSide)}px`,
         '--monolith-popup-pad-y': `${blockInteriorPadding(radius)}px`,
       } as CSSProperties)}
       className={mergeClassNameProp(
@@ -310,7 +324,7 @@ function TooltipPopupShell({
           surfaceClass,
           'monolith-popup-motion [--popup-settle:var(--popup-settle-compact)]',
           'monolith-popup-pad-x monolith-popup-pad-y',
-          `${pinnedControl.denseSecondary} leading-relaxed`,
+          `${pinnedControl.denseSecondary} leading-snug`,
         ),
         className,
       )}

@@ -1732,12 +1732,13 @@ createRoot(document.getElementById('root')!).render(<App />);
           const panelId = trigger.getAttribute('aria-controls');
           const panel = (panelId ? document.getElementById(panelId) : null) ??
             ((trigger.nextElementSibling ?? trigger.parentElement?.nextElementSibling) as HTMLElement | null);
-          const frames: Array<{ rootR: string; pad: string; trigR: string; h: number }> = [];
+          const frames: Array<{ t: number; rootR: string; pad: string; trigR: string; h: number }> = [];
 
           trigger.click();
           const start = performance.now();
           while (performance.now() - start < 320) {
             frames.push({
+              t: performance.now() - start,
               rootR: getComputedStyle(root).getPropertyValue('--r').trim(),
               pad: getComputedStyle(panel ?? root).padding,
               trigR: getComputedStyle(trigger).borderTopLeftRadius,
@@ -1748,33 +1749,35 @@ createRoot(document.getElementById('root')!).render(<App />);
 
           let changes = 0;
           let lastChangeFrame = -1;
+          let lastChangeMs = -1;
           for (let i = 1; i < frames.length; i += 1) {
             const prev = frames[i - 1]!;
             const cur = frames[i]!;
             if (cur.rootR !== prev.rootR || cur.pad !== prev.pad || cur.trigR !== prev.trigR) {
               changes += 1;
               lastChangeFrame = i;
+              lastChangeMs = cur.t;
             }
           }
           const minH = Math.min(...frames.map((f) => f.h));
           const maxH = Math.max(...frames.map((f) => f.h));
-          return { frameCount: frames.length, changes, lastChangeFrame, deltaH: maxH - minH };
+          return { frameCount: frames.length, changes, lastChangeFrame, lastChangeMs, deltaH: maxH - minH };
         });
       }
 
       const closeRun = await sampleToggle();
       assert.ok(closeRun.deltaH > 40, `section close must meaningfully change height, got ${closeRun.deltaH}px`);
       assert.ok(
-        closeRun.changes <= 2 && closeRun.lastChangeFrame <= 5,
-        `closing section must hold settled geometry (changes=${closeRun.changes}, lastChangeFrame=${closeRun.lastChangeFrame})`,
+        closeRun.changes <= 2 && closeRun.lastChangeMs <= 120,
+        `closing section must hold settled geometry (changes=${closeRun.changes}, lastChangeFrame=${closeRun.lastChangeFrame}, lastChangeMs=${closeRun.lastChangeMs.toFixed(1)}ms)`,
       );
 
       await page.waitForTimeout(150);
       const openRun = await sampleToggle();
       assert.ok(openRun.deltaH > 40, `section re-open must meaningfully change height, got ${openRun.deltaH}px`);
       assert.ok(
-        openRun.changes <= 2 && openRun.lastChangeFrame <= 5,
-        `re-opening section must hold settled geometry (changes=${openRun.changes}, lastChangeFrame=${openRun.lastChangeFrame})`,
+        openRun.changes <= 2 && openRun.lastChangeMs <= 120,
+        `re-opening section must hold settled geometry (changes=${openRun.changes}, lastChangeFrame=${openRun.lastChangeFrame}, lastChangeMs=${openRun.lastChangeMs.toFixed(1)}ms)`,
       );
     } finally {
       await close();

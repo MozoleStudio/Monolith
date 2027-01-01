@@ -99,7 +99,7 @@ export function Progress({
       >
         <BaseProgress.Indicator
           className={cn(
-            'h-full bg-[var(--accent-focus)] transition-[width] duration-[var(--dur-md)] ease-[var(--ease-c2)]',
+            'h-full bg-[var(--accent-indicator)] transition-[width] duration-[var(--dur-md)] ease-[var(--ease-c2)]',
             safeValue === null && 'w-1/3 animate-pulse motion-reduce:animate-none',
           )}
         />

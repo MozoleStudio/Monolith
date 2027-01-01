@@ -73,7 +73,7 @@ export function MediaFrame({
       {(scrim || caption) && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2"
+          className="pointer-events-none absolute -inset-x-px -bottom-px h-1/2"
           style={{ background: buildScrimGradient('top', theme) }}
         />
       )}
@@ -82,7 +82,7 @@ export function MediaFrame({
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-1/2"
+            className="pointer-events-none absolute -inset-x-px -top-px h-1/2"
             style={{ background: buildScrimGradient('bottom', theme) }}
           />
           <div

@@ -136,6 +136,7 @@ import {
   SelectTrigger,
   SelectValue,
   Sidebar,
+  SidebarGroup,
   SidebarItem,
   SidebarSection,
   SidebarToggle,
@@ -180,6 +181,7 @@ import {
   useToast,
 } from '@mozole/monolith';
 import type { DataTableColumn, DateRange, TreeItem } from '@mozole/monolith';
+import { MonolithMark, MonolithWordmark } from './brand.tsx';
 
 export interface ComponentFixture {
   slug: string;
@@ -336,7 +338,11 @@ function DatePickerFixture() {
 }
 
 function DateRangePickerFixture() {
-  const [range, setRange] = useState<DateRange>(() => ({ start: new Date(), end: null }));
+  const [range, setRange] = useState<DateRange>(() => {
+    const start = new Date();
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return { start, end };
+  });
   return (
     <div style={{ width: '100%', maxWidth: 'var(--panel-range-min)' }}>
       <DateRangePicker value={range} onChange={setRange} locale="en" />
@@ -359,7 +365,7 @@ function FloatingNavFixture() {
         sticky={false}
         compact={compact}
         onCompactChange={setCompact}
-        brand={<span className="text-sm font-semibold tracking-tight">Monolith</span>}
+        brand={<MonolithWordmark height={15} />}
         switcher={
           <ToggleGroup
             bare
@@ -399,7 +405,7 @@ function SidebarFixture() {
         onCollapsedChange={setCollapsed}
         header={
           <div style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between' }}>
-            {!collapsed && <span className="text-sm font-semibold">Workspace</span>}
+            {!collapsed && <MonolithWordmark height={13} />}
             <SidebarToggle />
           </div>
         }
@@ -408,10 +414,27 @@ function SidebarFixture() {
           <SidebarItem
             icon={<Layers size={15} />}
             label="Components"
-            badge={70}
+            badge={85}
             active={activeId === 'components'}
             onClick={() => setActiveId('components')}
           />
+          <SidebarGroup
+            icon={<Folder size={15} />}
+            label="Design System Foundations & Tokens"
+            badge={2}
+            defaultOpen
+          >
+            <SidebarItem
+              label="Concentric Superellipse Geometry"
+              active={activeId === 'geometry'}
+              onClick={() => setActiveId('geometry')}
+            />
+            <SidebarItem
+              label="OKLCH & APCA Contrast Locks"
+              active={activeId === 'contrast'}
+              onClick={() => setActiveId('contrast')}
+            />
+          </SidebarGroup>
           <SidebarItem
             icon={<Settings size={15} />}
             label="Preferences"
@@ -1202,6 +1225,7 @@ export const COMPONENT_FIXTURES: ComponentFixture[] = [
         <CodeBlock
           title="geometry.ts"
           language="ts"
+          icon={<FileText size={12} aria-hidden="true" />}
           showLineNumbers
           code={`import { cornerRadius, innerCornerRadius } from '@mozole/monolith/core';\nconst outer = cornerRadius(240, 0, 'editorial'); // 40.00px\nconst inner = innerCornerRadius(240, 12, 'editorial', 1); // 21.96px`}
         />
@@ -1417,11 +1441,19 @@ export const COMPONENT_FIXTURES: ComponentFixture[] = [
           maxWidth: 'var(--panel-dialog-sm)',
           alignItems: 'flex-end',
           overflow: 'hidden',
-          background: 'linear-gradient(135deg, var(--color-accent-400), var(--color-accent-700))',
+          background: 'var(--surface-1)',
         }}
       >
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(135deg, var(--color-accent-400), var(--color-accent-700))',
+          }}
+        />
         <Scrim direction="top" />
-        <span style={{ position: 'relative', zIndex: 10, fontSize: 'var(--type-base)', fontWeight: 500, color: 'var(--color-light-1)' }}>
+        <span style={{ position: 'relative', zIndex: 10, fontSize: 'var(--type-base)', fontWeight: 500, color: 'var(--ink-primary)' }}>
           9-stop C2 smootherstep scrim eliminates Mach banding
         </span>
       </MeasuredShape>
@@ -1509,7 +1541,12 @@ export const COMPONENT_FIXTURES: ComponentFixture[] = [
     render: () => (
       <div style={{ width: '100%', maxWidth: 'var(--measure-min)', border: '1px solid var(--border-subtle)' }}>
         <AppShell
-          header={<Surface tier={2} padding="md"><Text variant="label">Workspace Header</Text></Surface>}
+          header={
+            <Surface tier={2} padding="md" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-tight)' }}>
+              <MonolithMark size={15} />
+              <MonolithWordmark height={13} />
+            </Surface>
+          }
           sidebar={<Surface tier={2} padding="md"><Text variant="muted">Nav Rail</Text></Surface>}
           footer={<Surface tier={2} padding="md"><Text variant="muted">Status Bar</Text></Surface>}
         >

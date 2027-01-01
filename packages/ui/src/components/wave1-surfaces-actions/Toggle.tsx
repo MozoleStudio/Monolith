@@ -25,6 +25,7 @@ interface ToggleGroupContextValue {
   size: ControlSize;
   variant: ToggleVariant;
   hasSlidingIndicator: boolean;
+  isFramedGroup: boolean;
 }
 
 const ToggleGroupContext = createContext<ToggleGroupContextValue | null>(null);
@@ -51,11 +52,11 @@ const TOGGLE_VARIANT_CLASSES: Record<ToggleVariant, string> = {
 
 const SLIDING_TOGGLE_VARIANT_CLASSES: Record<ToggleVariant, string> = {
   default:
-    'bg-transparent text-[var(--ink-secondary)] border border-transparent hover:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:bg-[var(--surface-2-active)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] data-[pressed]:text-[var(--on-accent)] data-[pressed]:active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:bg-[var(--accent-active)] data-[pressed]:active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--on-accent)]',
+    'bg-transparent text-[var(--ink-secondary)] border border-transparent hover:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"]):not([data-pressed])]:bg-[var(--surface-2-active)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] data-[pressed]:text-[var(--on-accent)] data-[pressed]:active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--on-accent)] data-[pressed]:active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:opacity-90',
   outline:
-    'bg-transparent text-[var(--ink-secondary)] border border-transparent hover:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:bg-[var(--surface-2-active)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] data-[pressed]:text-[var(--ink-primary)] data-[pressed]:active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:bg-[color-mix(in_oklab,var(--accent)_14%,var(--surface-2-active))]',
+    'bg-transparent text-[var(--ink-secondary)] border border-transparent hover:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"]):not([data-pressed])]:bg-[var(--surface-2-active)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] data-[pressed]:text-[var(--ink-primary)] data-[pressed]:active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:opacity-85',
   subtle:
-    'bg-transparent text-[var(--ink-secondary)] border border-transparent hover:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:bg-[var(--surface-3-active)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] data-[pressed]:text-[var(--ink-primary)] data-[pressed]:active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:bg-[var(--surface-3-active)]',
+    'bg-transparent text-[var(--ink-secondary)] border border-transparent hover:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"]):not([data-pressed])]:bg-[var(--surface-3-active)] active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:text-[var(--ink-primary)] data-[pressed]:text-[var(--ink-primary)] data-[pressed]:active:[&:not(:disabled):not([data-disabled]):not([aria-disabled="true"])]:opacity-85',
 };
 
 const INDICATOR_VARIANT_CLASSES: Record<ToggleVariant, string> = {
@@ -92,7 +93,7 @@ export function Toggle<Value extends string = string>({
 
   const baseStyle: MonolithCSSProperties = {
     '--r': `${radius.toFixed(2)}px`,
-    height: `${height}px`,
+    '--toggle-h': `${height}px`,
     ...interiorPaddingStyle(radius),
   };
   let mergedStyle: BaseToggleProps<Value>['style'] = baseStyle;
@@ -109,7 +110,8 @@ export function Toggle<Value extends string = string>({
       data-size={resolvedSize}
       data-variant={resolvedVariant}
       className={withHitArea(
-        'monolith-shape monolith-focusable relative z-1 inline-flex shrink-0 cursor-pointer items-center justify-center font-medium whitespace-nowrap select-none pointer-coarse:min-w-[var(--touch-min)] pointer-coarse:min-h-[var(--touch-min)]',
+        'monolith-shape relative z-1 inline-flex shrink-0 cursor-pointer items-center justify-center font-medium whitespace-nowrap select-none min-h-[max(var(--toggle-h),calc(1.25em+var(--space-hairline)*2))] pointer-coarse:min-w-[var(--touch-min)] pointer-coarse:min-h-[max(var(--touch-min),calc(1.25em+var(--space-hairline)*2))]',
+        group?.isFramedGroup ? 'monolith-focusable-inset' : 'monolith-focusable',
         'transition-[background-color,border-color,color,opacity] duration-[var(--dur-micro)] ease-[var(--ease-n3)] active:duration-0',
         'disabled:cursor-not-allowed disabled:opacity-[var(--disabled-opacity)] disabled:shadow-none',
         'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--disabled-opacity)] data-[disabled]:shadow-none',
@@ -335,8 +337,8 @@ export function ToggleGroup<Value extends string = string>({
   }, [hasSlidingIndicator, measureActiveIndicator]);
 
   const groupValue = useMemo(
-    () => ({ size, variant, hasSlidingIndicator }),
-    [size, variant, hasSlidingIndicator],
+    () => ({ size, variant, hasSlidingIndicator, isFramedGroup: !bare }),
+    [size, variant, hasSlidingIndicator, bare],
   );
 
   const baseGroupStyle: MonolithCSSProperties | undefined = bare

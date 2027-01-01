@@ -31,7 +31,7 @@ export function Scrim({
       data-slot="scrim"
       aria-hidden="true"
       data-direction={direction}
-      className={cn('pointer-events-none absolute inset-0', className)}
+      className={cn('pointer-events-none absolute -inset-px', className)}
       style={{ background, ...style }}
     />
   );

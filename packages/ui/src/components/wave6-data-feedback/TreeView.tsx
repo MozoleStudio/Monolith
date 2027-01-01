@@ -314,6 +314,20 @@ const TreeRowItem = memo(function TreeRowItem({
         ref={viewportRef}
         title={stringLabel && effectiveOverflowPx > 1 ? stringLabel : undefined}
         className="min-w-0 flex-1 overflow-hidden"
+        style={
+          animateTransform
+            ? {
+                maskImage:
+                  activeMarquee.shiftPx > 0
+                    ? 'linear-gradient(to left, transparent 0px, currentColor 18px, currentColor 100%)'
+                    : 'linear-gradient(to right, transparent 0px, currentColor 18px, currentColor 100%)',
+                WebkitMaskImage:
+                  activeMarquee.shiftPx > 0
+                    ? 'linear-gradient(to left, transparent 0px, currentColor 18px, currentColor 100%)'
+                    : 'linear-gradient(to right, transparent 0px, currentColor 18px, currentColor 100%)',
+              }
+            : undefined
+        }
       >
         <span
           ref={textRef}

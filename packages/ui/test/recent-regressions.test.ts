@@ -245,7 +245,7 @@ describe('Recent commit regression guards (3edfd40, 39598b6, 72d585b)', () => {
     }
   });
 
-  it('TOAST-STACK-01: stacked non-top toasts step down off frosted glass and coarse Toast.Action hits >=44px', async () => {
+  it('TOAST-STACK-01: non-overlapping standalone toasts keep uniform frosted glass and coarse Toast.Action hits >=44px', async () => {
     const ctx = await browser.newContext({ viewport: { width: 420, height: 800 }, hasTouch: true });
     const page = await ctx.newPage();
     try {
@@ -256,12 +256,14 @@ describe('Recent commit regression guards (3edfd40, 39598b6, 72d585b)', () => {
       const stackClasses = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('[data-slot="toast"]')].map((el) => ({
           text: el.textContent ?? '',
+          frosted: el.classList.contains('glass-meniscus-frosted'),
           stepped: el.classList.contains('monolith-surface-stepped'),
         })),
       );
       assert.equal(stackClasses.length, 2);
-      assert.equal(stackClasses[0]!.stepped, false, 'Top toast (index 0) must keep primary surface');
-      assert.equal(stackClasses[1]!.stepped, true, 'Non-top stacked toast must use monolith-surface-stepped');
+      assert.equal(stackClasses[0]!.frosted, true, 'Top standalone toast must keep frosted glass');
+      assert.equal(stackClasses[1]!.frosted, true, 'Non-overlapping sibling standalone toast must keep uniform frosted glass');
+      assert.equal(stackClasses[1]!.stepped, false, 'Non-overlapping sibling toast must not step down without an active modal');
 
       await page.locator('#fire-toast-action').click();
       const undoBtn = page.locator('[data-slot="toast"] button', { hasText: 'Undo' }).first();

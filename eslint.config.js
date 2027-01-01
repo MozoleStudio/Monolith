@@ -48,6 +48,8 @@ export default tseslint.config(
       '**/.vite/**',
       'packages/core/tokens/**',
       'test-results/**',
+      'scripts/preview.ts',
+      'packages/ui/test/harness/workbench.tsx',
       '**/*.d.ts',
       '**/*.tgz',
     ],

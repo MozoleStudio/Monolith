@@ -31,7 +31,7 @@ import { useResizeSubscription } from '../../utils/resize-subscription.ts';
 import { controlType, flowingTextStyle } from '../../utils/typography.ts';
 import { INDICATOR_COLUMN_INSET, inlineInteriorPadding, interiorPaddingStyle } from '../interior-padding.ts';
 import { useModalLayerState, usePopupClearancePx, zLayer } from '../wave5-overlays/helpers.ts';
-import { ScrollArea } from '../wave6-data-feedback/ScrollArea.tsx';
+import { SCROLLBAR_MIN_EDGE, SCROLLBAR_TRACK_PX, ScrollArea } from '../wave6-data-feedback/ScrollArea.tsx';
 import { useFieldScope } from './Field.tsx';
 import {
   filterComboboxOptions,
@@ -928,7 +928,7 @@ export function MultiSelect({
                       maxWidth: 'calc(100vw - 2 * max(8px, var(--space-tight)))',
                       maxHeight: popupPos ? `${popupPos.maxHeight}px` : undefined,
                       zIndex: zLayer('modal', insideModal),
-                      padding: `${popupPad}px`,
+                      paddingBlock: `${popupPad}px`,
                     })}
                     className={cn(
                       'monolith-shape [--glass-elevation:var(--shadow-2)] z-[var(--z-modal)]',
@@ -938,12 +938,16 @@ export function MultiSelect({
                     )}
                   >
                     {searchable && (
-                      <div className="relative flex shrink-0 items-center">
+                      <div
+                        className="relative flex shrink-0 items-center"
+                        style={{ paddingInline: `${popupPad}px` }}
+                      >
                         <Search
                           size={iconSize}
                           strokeWidth={2}
                           aria-hidden="true"
-                          className="pointer-events-none absolute start-[var(--space-tight)] text-[var(--ink-muted)]"
+                          style={{ insetInlineStart: `calc(${popupPad}px + var(--space-tight))` }}
+                          className="pointer-events-none absolute text-[var(--ink-muted)]"
                         />
                         <input
                           ref={searchInputRef}
@@ -989,7 +993,9 @@ export function MultiSelect({
                         flush
                         viewportTabIndex={-1}
                         cornerInset={Math.max(4, Math.ceil(popupPad))}
+                        trackEdgeOffset={Math.max(SCROLLBAR_MIN_EDGE, Math.floor((popupPad - SCROLLBAR_TRACK_PX) / 2))}
                         className="min-h-0 flex-1 w-full"
+                        viewportStyle={{ paddingInline: `${popupPad}px` }}
                         contentClassName="w-full min-w-0"
                         contentStyle={{ minWidth: '100%', maxWidth: '100%' }}
                       >

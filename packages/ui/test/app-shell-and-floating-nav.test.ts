@@ -196,6 +196,7 @@ describe('AppShell & FloatingNav layout and focus', () => {
           width: slot.getBoundingClientRect().width,
         };
       }, undefined, { timeout: 2000 }).then((h) => h.jsonValue());
+      assert.ok(midCollapse, 'NAV-C1: midCollapse sample must resolve');
       assert.equal(
         midCollapse.visibility,
         'visible',

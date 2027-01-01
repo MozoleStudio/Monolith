@@ -33,6 +33,11 @@ playwright-report/
 playwright/.cache/
 blob-report/
 
+# Local manual UI preview workbench & local brand font assets
+scripts/preview.ts
+packages/ui/test/harness/workbench.tsx
+packages/ui/test/harness/assets/
+
 # Environment & secrets
 .env
 .env.*

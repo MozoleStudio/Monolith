@@ -326,7 +326,7 @@ export function Pagination({
   const iconSize = isEditorial ? 15 : 12;
 
   const buttonBase = withHitArea(
-    'monolith-shape monolith-focusable inline-flex items-center justify-center font-medium tabular-nums select-none leading-none',
+    'monolith-shape monolith-focusable inline-flex items-center justify-center font-medium tabular-nums select-none leading-none min-h-[max(var(--pg-h),calc(1.25em+var(--space-hairline)*2))]',
     'transition-[background-color,color,border-color,opacity] duration-[var(--dur-micro)] ease-[var(--ease-n3)] active:duration-0',
     controlType[density].primary,
     'disabled:cursor-not-allowed disabled:opacity-[var(--disabled-opacity,0.35)] disabled:shadow-none',
@@ -334,8 +334,8 @@ export function Pagination({
 
   const buttonStyle = {
     '--r': `${radius.toFixed(2)}px`,
+    '--pg-h': `${controlSize}px`,
     minWidth: `${controlSize}px`,
-    height: `${controlSize}px`,
   } as CSSProperties;
 
   const pageButtonStyle = {

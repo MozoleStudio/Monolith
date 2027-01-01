@@ -64,7 +64,7 @@ function SliderThumbItem({
         'bg-[var(--color-light-1)] border-2 shadow-[var(--shadow-1)]',
         isInvalid
           ? 'border-[var(--status-danger-border)] has-[:focus-visible]:outline-[var(--status-danger-ink)]'
-          : 'border-[var(--accent-focus)] has-[:focus-visible]:outline-[var(--accent-focus)] data-[invalid]:border-[var(--status-danger-border)] data-[invalid]:has-[:focus-visible]:outline-[var(--status-danger-ink)]',
+          : 'border-[var(--accent-indicator)] has-[:focus-visible]:outline-[var(--accent-focus)] data-[invalid]:border-[var(--status-danger-border)] data-[invalid]:has-[:focus-visible]:outline-[var(--status-danger-ink)]',
         'hover:scale-110 data-[dragging]:scale-115',
         'motion-reduce:hover:scale-100 motion-reduce:data-[dragging]:scale-100',
         'has-[:focus-visible]:outline has-[:focus-visible]:outline-[length:var(--focus-ring-width)] has-[:focus-visible]:outline-offset-[var(--focus-ring-offset)]',
@@ -207,7 +207,7 @@ export function Slider<
               'monolith-slider-indicator monolith-shape',
               isInvalid
                 ? 'bg-[var(--status-danger)]'
-                : 'bg-[var(--accent-focus)] data-[invalid]:bg-[var(--status-danger)]',
+                : 'bg-[var(--accent-indicator)] data-[invalid]:bg-[var(--status-danger)]',
               isVertical ? 'w-full' : 'h-full',
             )}
           />

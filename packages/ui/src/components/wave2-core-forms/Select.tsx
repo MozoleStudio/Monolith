@@ -29,7 +29,7 @@ import { useIsoLayoutEffect } from '../../utils/iso-layout-effect.ts';
 import { useResizeSubscription } from '../../utils/resize-subscription.ts';
 import { interiorPaddingStyle } from '../interior-padding.ts';
 import { mergeRadiusStyle, useModalLayerState, usePopupClearancePx, zLayer } from '../wave5-overlays/helpers.ts';
-import { ScrollArea } from '../wave6-data-feedback/ScrollArea.tsx';
+import { SCROLLBAR_MIN_EDGE, SCROLLBAR_TRACK_PX, ScrollArea } from '../wave6-data-feedback/ScrollArea.tsx';
 import { useFieldScope } from './Field.tsx';
 import {
   getControlFontSize,
@@ -370,6 +370,44 @@ function SelectPopupShell({
     }
   }, [density, estShortSide, itemRadius, popupMounted, popupPad]);
 
+  const hasPaddingStyleProp = (obj: CSSProperties | undefined): boolean =>
+    Boolean(
+      obj &&
+        (obj.padding !== undefined ||
+          obj.paddingTop !== undefined ||
+          obj.paddingBottom !== undefined ||
+          obj.paddingLeft !== undefined ||
+          obj.paddingRight !== undefined ||
+          obj.paddingInline !== undefined ||
+          obj.paddingBlock !== undefined),
+    );
+  const hasCustomClassPad =
+    typeof className === 'string' && /(?:^|\s)p[xytrblse]?-/.test(className);
+  const resolvedPopupStyle: BaseSelectPopupProps['style'] =
+    typeof style === 'function'
+      ? (state) => {
+          const userStyle = style(state);
+          const customPad = hasCustomClassPad || hasPaddingStyleProp(userStyle);
+          return {
+            '--r': `${radius.toFixed(2)}px`,
+            '--monolith-popup-pad': `${popupPad}px`,
+            ...(anchorWidth > 0 ? { '--anchor-width': `${anchorWidth}px` } : undefined),
+            ...(customPad ? { '--monolith-select-vp-pad': '0px' } : undefined),
+            ...userStyle,
+          } as CSSProperties;
+        }
+      : mergeRadiusStyle(
+          radius,
+          style,
+          {
+            '--monolith-popup-pad': `${popupPad}px`,
+            ...(anchorWidth > 0 ? { '--anchor-width': `${anchorWidth}px` } : undefined),
+            ...(hasCustomClassPad || hasPaddingStyleProp(style)
+              ? { '--monolith-select-vp-pad': '0px' }
+              : undefined),
+          } as CSSProperties,
+        );
+
   return (
     <FrostedOverlayScope steppedDown={isSteppedDown}>
       <ConcentricProvider
@@ -382,19 +420,11 @@ function SelectPopupShell({
           data-slot={popupMounted ? 'select-content' : undefined}
           {...props}
           ref={assignPopupRef}
-          style={mergeRadiusStyle(
-            radius,
-            style,
-            {
-              '--monolith-popup-pad': `${popupPad}px`,
-              ...(anchorWidth > 0 ? { '--anchor-width': `${anchorWidth}px` } : undefined),
-            } as CSSProperties,
-          )}
+          style={resolvedPopupStyle}
           className={cn(
             'monolith-shape [--glass-elevation:var(--shadow-2)] flex flex-col min-w-[min(max(var(--anchor-width,0px),var(--panel-menu-min)),var(--panel-dialog-lg),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))),calc(100vw-2*max(8px,var(--space-tight))))] max-w-[min(var(--panel-dialog-lg),var(--available-width,calc(100vw-2*max(8px,var(--space-tight)))),calc(100vw-2*max(8px,var(--space-tight))))] max-h-[min(var(--panel-list-max),var(--available-height))] overflow-hidden',
             surfaceClass,
             'monolith-popup-motion',
-            'monolith-popup-pad',
             className,
           )}
         >
@@ -403,8 +433,10 @@ function SelectPopupShell({
             viewportRef={viewportElRef}
             viewportTabIndex={-1}
             cornerInset={Math.max(4, Math.ceil(popupPad))}
+            trackEdgeOffset={Math.max(SCROLLBAR_MIN_EDGE, Math.floor((popupPad - SCROLLBAR_TRACK_PX) / 2))}
             className="min-h-0 flex-1 w-full"
             viewportClassName="min-h-0 flex-1"
+            viewportStyle={{ padding: 'var(--monolith-select-vp-pad, var(--monolith-popup-pad))' }}
             contentClassName="w-full min-w-0"
             contentStyle={{ minWidth: '100%', maxWidth: '100%' }}
           >

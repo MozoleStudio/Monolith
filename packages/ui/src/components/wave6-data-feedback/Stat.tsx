@@ -57,7 +57,7 @@ export function Stat({
       data-slot="stat"
       ref={measureRef}
       className={cn(
-        'monolith-shape flex min-w-0 max-w-full flex-col justify-between border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--ink-primary)]',
+        'monolith-shape flex min-w-0 max-w-full flex-col justify-start border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--ink-primary)]',
         isDense ? 'gap-[var(--space-micro)]' : 'gap-[var(--space-snug)]',
         className,
       )}
@@ -120,7 +120,7 @@ export function Stat({
       </div>
 
       {description && (
-        <p className={`min-w-0 max-w-full ${pinnedControl.denseSecondary} text-[var(--ink-muted)] [overflow-wrap:anywhere]`}>
+        <p className={`mt-auto min-w-0 max-w-full ${pinnedControl.denseSecondary} text-[var(--ink-muted)] [overflow-wrap:anywhere]`}>
           {isolateBidiChildren(description, 'stat-desc')}
         </p>
       )}

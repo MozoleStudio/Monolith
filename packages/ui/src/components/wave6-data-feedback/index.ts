@@ -42,7 +42,7 @@ export { Kbd } from './Kbd.tsx';
 export type { KbdProps } from './Kbd.tsx';
 
 export { CodeBlock } from './CodeBlock.tsx';
-export type { CodeBlockProps } from './CodeBlock.tsx';
+export type { CodeBlockCopyVariant, CodeBlockProps } from './CodeBlock.tsx';
 
 export { Stat } from './Stat.tsx';
 export type { StatProps, StatTrend } from './Stat.tsx';

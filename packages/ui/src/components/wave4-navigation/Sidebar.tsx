@@ -1,4 +1,4 @@
-import { createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type {
   ButtonHTMLAttributes,
   CSSProperties,
@@ -6,7 +6,9 @@ import type {
   MouseEvent,
   ReactNode,
 } from 'react';
+import { Collapsible as BaseCollapsible } from '@base-ui/react/collapsible';
 import {
+  ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -17,6 +19,7 @@ import { cn } from '../../utils/cn.ts';
 import { withHitArea } from '../../utils/hit-area.ts';
 import { useIsoLayoutEffect } from '../../utils/iso-layout-effect.ts';
 import { useMediaQuery } from '../../utils/media-query.ts';
+import { OverflowMarqueeText } from '../overflow-marquee-text.tsx';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '../wave5-overlays/Drawer.tsx';
 import { Button } from '../wave1-surfaces-actions/Button.tsx';
 import {
@@ -273,8 +276,23 @@ export function Sidebar({
       setSettledRailHeight(null);
       return;
     }
+    const predictSettledHeight = (node: HTMLElement, rawBlock: number): number => {
+      let childDelta = 0;
+      if (typeof node.getAnimations === 'function' && typeof CSSTransition !== 'undefined') {
+        for (const anim of node.getAnimations({ subtree: true })) {
+          if (!(anim instanceof CSSTransition) || anim.transitionProperty !== 'height') continue;
+          const effect = anim.effect as KeyframeEffect | null;
+          const target = effect?.target as HTMLElement | null | undefined;
+          if (!effect || !target || target === node) continue;
+          const frames = effect.getKeyframes();
+          const end = Number.parseFloat(String(frames[frames.length - 1]?.height ?? ''));
+          if (Number.isFinite(end)) childDelta += end - target.getBoundingClientRect().height;
+        }
+      }
+      return Math.max(0, rawBlock + childDelta);
+    };
     const syncHeight = () => {
-      const h = railNode.offsetHeight;
+      const h = predictSettledHeight(railNode, railNode.offsetHeight);
       if (h > 0) {
         setSettledRailHeight((prev) => (prev !== null && Math.abs(prev - h) < 1 ? prev : h));
       }
@@ -282,7 +300,8 @@ export function Sidebar({
     syncHeight();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver((entries) => {
-      const block = entries[0]?.borderBoxSize?.[0]?.blockSize ?? railNode.offsetHeight;
+      const rawBlock = entries[0]?.borderBoxSize?.[0]?.blockSize ?? railNode.offsetHeight;
+      const block = predictSettledHeight(railNode, rawBlock);
       if (block > 0) {
         setSettledRailHeight((prev) => (prev !== null && Math.abs(prev - block) < 1 ? prev : block));
       }
@@ -380,7 +399,7 @@ export function Sidebar({
       style={sidebarLayoutVars(sidebarDensity, collapsedWidth, expandedShellPad)}
     >
       {hasHeader && (isElementOfType(header, SidebarHeader) ? header : <SidebarHeader>{header}</SidebarHeader>)}
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-[var(--space-tight)]">
+      <div className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-hidden py-[var(--space-tight)]">
         {children}
       </div>
       {hasFooter && (isElementOfType(footer, SidebarFooter) ? footer : <SidebarFooter>{footer}</SidebarFooter>)}
@@ -517,11 +536,11 @@ export function SidebarHeader({
           aria-hidden={collapsed || undefined}
           inert={collapsed || undefined}
           className={cn(
-            'min-w-0 flex-1 overflow-hidden whitespace-nowrap transition-opacity duration-[var(--dur-md)] ease-[var(--ease-n3)]',
-            collapsed && 'opacity-0 pointer-events-none',
+            'min-w-0 flex-1 overflow-hidden transition-opacity duration-[var(--dur-md)] ease-[var(--ease-n3)]',
+            collapsed ? 'opacity-0 pointer-events-none' : 'pe-[var(--space-tight)]',
           )}
         >
-          <span className="block truncate pe-[var(--space-tight)]">{heading}</span>
+          <OverflowMarqueeText enabled={!collapsed}>{heading}</OverflowMarqueeText>
         </span>
       )}
       {children}
@@ -627,6 +646,7 @@ export function SidebarSection({
         } as CSSProperties
       }
       className={cn(
+        'min-w-0 w-full',
         density === 'editorial' ? 'py-[var(--space-tight)]' : 'py-[var(--space-micro)]',
         className,
       )}
@@ -639,18 +659,184 @@ export function SidebarSection({
               'calc((var(--sidebar-rail, 64px) - 2px - 2 * var(--sidebar-section-pad, 0px) - var(--sidebar-icon, 15px)) / 2)',
           }}
           className={cn(
-            `mb-[var(--space-micro)] truncate font-mono ${pinnedControl.denseSecondary} tracking-wider text-[var(--ink-muted)] uppercase`,
+            `mb-[var(--space-micro)] min-w-0 font-mono ${pinnedControl.denseSecondary} tracking-wider text-[var(--ink-muted)] uppercase`,
             'transition-opacity duration-[var(--dur-md)] ease-[var(--ease-n3)]',
             collapsed && 'opacity-0',
           )}
         >
-          {title}
+          <OverflowMarqueeText enabled={!collapsed}>{title}</OverflowMarqueeText>
         </div>
       )}
-      <div className={cn('flex flex-col', density === 'editorial' ? 'gap-[var(--space-inline)]' : 'gap-[var(--space-hairline)]')}>
+      <div className={cn('flex min-w-0 w-full flex-col', density === 'editorial' ? 'gap-[var(--space-inline)]' : 'gap-[var(--space-hairline)]')}>
         {children}
       </div>
     </div>
+  );
+}
+
+export interface SidebarGroupProps {
+  /** Topic heading rendered on the collapsible trigger row. */
+  label: ReactNode;
+  icon?: ReactNode;
+  badge?: ReactNode;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  children?: ReactNode;
+}
+
+/**
+ * Collapsible topic group inside `SidebarSection` for nested sub-items.
+ * Shares `Accordion`/`Collapsible` measured height transitions, stays contained within the rail,
+ * hides sub-items cleanly when the sidebar collapses, and slides overflowing headings on hover.
+ */
+export function SidebarGroup({
+  label,
+  icon,
+  badge,
+  open: controlledOpen,
+  defaultOpen = true,
+  onOpenChange,
+  disabled = false,
+  className,
+  style,
+  children,
+}: SidebarGroupProps) {
+  const { density } = useMonolith();
+  const { collapsed, disabled: sidebarDisabled } = useSidebar();
+  const panelId = useId();
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const [engaged, setEngaged] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const isOpen = isControlled ? controlledOpen : uncontrolledOpen;
+  const effectiveOpen = collapsed ? false : isOpen;
+  const isDisabled = disabled || sidebarDisabled;
+  const isDense = density === 'dense';
+  const height =
+    density === 'editorial'
+      ? CONTROL_HEIGHTS.editorial.sm
+      : CONTROL_HEIGHTS.dense.lg;
+  const radius = useConcentricRadius(height, 0);
+
+  const handleOpenChange = (next: boolean) => {
+    if (isDisabled || collapsed) return;
+    if (!isControlled) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
+
+  const labelText = useMemo(
+    () => extractNodeText(label).replaceAll(/\s+/g, ' ').trim(),
+    [label],
+  );
+  const hasIcon = icon !== undefined && icon !== null;
+  const rowPadX =
+    'calc((var(--sidebar-rail, 64px) - 2px - 2 * var(--sidebar-section-pad, 0px) - var(--sidebar-icon, 15px)) / 2)';
+
+  return (
+    <BaseCollapsible.Root
+      data-slot="sidebar-group"
+      open={effectiveOpen}
+      onOpenChange={handleOpenChange}
+      disabled={isDisabled}
+      className={cn('min-w-0 w-full', className)}
+      style={style}
+    >
+      <BaseCollapsible.Trigger
+        data-slot="sidebar-group-trigger"
+        aria-controls={panelId}
+        title={labelText || undefined}
+        aria-label={collapsed && labelText ? labelText : undefined}
+        onMouseEnter={() => setEngaged(true)}
+        onMouseLeave={() => setEngaged(false)}
+        onFocus={() => setEngaged(true)}
+        onBlur={() => setEngaged(false)}
+        className={withHitArea(
+          'group monolith-shape monolith-focus-directional relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-[var(--space-micro)] text-start outline-none select-none',
+          'pointer-coarse:min-h-[var(--touch-min)]',
+          'transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
+          controlType[density].primary,
+          'leading-tight font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-3)]/70 hover:text-[var(--ink-primary)] focus-visible:bg-[var(--surface-3)]/80 focus-visible:text-[var(--ink-primary)]',
+          isDisabled && 'cursor-not-allowed opacity-[var(--disabled-opacity,0.35)] hover:bg-transparent',
+        )}
+        style={
+          {
+            '--r': `${radius.toFixed(2)}px`,
+            minHeight: `${height}px`,
+            paddingInline: rowPadX,
+          } as CSSProperties
+        }
+      >
+        <span className="flex min-w-0 flex-1 items-center">
+          {hasIcon && (
+            <span className="inline-flex h-[var(--sidebar-icon,15px)] w-[var(--sidebar-icon,15px)] shrink-0 items-center justify-center text-[var(--ink-secondary)]">
+              {icon}
+            </span>
+          )}
+          <OverflowMarqueeText
+            active={engaged}
+            enabled={!collapsed}
+            aria-hidden={collapsed || undefined}
+            className={cn(
+              hasIcon && 'ms-[var(--space-snug)]',
+              'transition-opacity duration-[var(--dur-md)] ease-[var(--ease-n3)]',
+              collapsed && 'opacity-0',
+            )}
+          >
+            {label}
+          </OverflowMarqueeText>
+        </span>
+
+        <span
+          aria-hidden={collapsed || undefined}
+          className={cn(
+            'inline-flex shrink-0 items-center gap-[var(--space-micro)] transition-opacity duration-[var(--dur-md)] ease-[var(--ease-n3)]',
+            collapsed && 'opacity-0',
+          )}
+        >
+          {badge !== undefined && (
+            <span className={`font-mono ${pinnedControl.denseSecondary} text-[var(--ink-muted)]`}>
+              {badge}
+            </span>
+          )}
+          <ChevronDown
+            size={isDense ? 12 : 14}
+            aria-hidden="true"
+            className={cn(
+              'shrink-0 text-[var(--ink-muted)] transition-transform duration-[var(--dur-md)] ease-[var(--ease-n3)]',
+              !effectiveOpen && '-rotate-90 rtl:rotate-90',
+            )}
+          />
+        </span>
+      </BaseCollapsible.Trigger>
+
+      <BaseCollapsible.Panel
+        id={panelId}
+        data-slot="sidebar-group-panel"
+        aria-hidden={collapsed || !effectiveOpen || undefined}
+        inert={collapsed || !effectiveOpen || undefined}
+        className="h-[var(--collapsible-panel-height)] min-w-0 w-full overflow-hidden transition-[height,opacity] duration-[var(--dur-md)] ease-[var(--ease-n3)] data-[ending-style]:h-0 data-[ending-style]:opacity-0 data-[starting-style]:h-0 data-[starting-style]:opacity-0"
+      >
+        <div
+          className={cn(
+            'mt-[var(--space-hairline)] flex min-w-0 flex-col border-s border-[var(--border-subtle)] ps-[var(--space-tight)]',
+            density === 'editorial' ? 'gap-[var(--space-inline)]' : 'gap-[var(--space-hairline)]',
+          )}
+          style={
+            {
+              marginInlineStart: hasIcon
+                ? `calc(${rowPadX} + var(--sidebar-icon, 15px) / 2)`
+                : rowPadX,
+              '--sidebar-item-pad-x': 'var(--space-tight)',
+            } as CSSProperties
+          }
+        >
+          {children}
+        </div>
+      </BaseCollapsible.Panel>
+    </BaseCollapsible.Root>
   );
 }
 
@@ -681,15 +867,17 @@ export function SidebarItem({
 }: SidebarItemProps) {
   const { density } = useMonolith();
   const { collapsed, disabled: sidebarDisabled, closeDrawer } = useSidebar();
+  const [engaged, setEngaged] = useState(false);
   const isDisabled = disabled || sidebarDisabled;
   const height =
     density === 'editorial'
       ? CONTROL_HEIGHTS.editorial.sm
       : CONTROL_HEIGHTS.dense.lg;
   const radius = useConcentricRadius(height, 0);
+  const hasIcon = icon !== undefined && icon !== null;
 
   const sharedClasses = withHitArea(
-    'group monolith-shape monolith-focus-directional relative flex w-full items-center outline-none select-none',
+    'group monolith-shape monolith-focus-directional relative flex w-full min-w-0 items-center text-start outline-none select-none',
     'pointer-coarse:min-h-[var(--touch-min)]',
     'transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-n3)]',
     'justify-between',
@@ -704,24 +892,29 @@ export function SidebarItem({
 
   const content = (
     <>
-      <span className="flex min-w-0 items-center">
-        <span
-          className={cn(
-            'inline-flex h-[var(--sidebar-icon,15px)] w-[var(--sidebar-icon,15px)] shrink-0 items-center justify-center',
-            active ? 'text-[var(--accent-focus)]' : 'text-[var(--ink-secondary)]',
-          )}
-        >
-          {icon}
-        </span>
-        <span
+      <span className="flex min-w-0 flex-1 items-center">
+        {hasIcon && (
+          <span
+            className={cn(
+              'inline-flex h-[var(--sidebar-icon,15px)] w-[var(--sidebar-icon,15px)] shrink-0 items-center justify-center',
+              active ? 'text-[var(--accent-focus)]' : 'text-[var(--ink-secondary)]',
+            )}
+          >
+            {icon}
+          </span>
+        )}
+        <OverflowMarqueeText
+          active={engaged}
+          enabled={!collapsed}
           aria-hidden={collapsed || undefined}
           className={cn(
-            'ms-[var(--space-snug)] truncate whitespace-nowrap transition-opacity duration-[var(--dur-md)] ease-[var(--ease-n3)]',
+            hasIcon && 'ms-[var(--space-snug)]',
+            'transition-opacity duration-[var(--dur-md)] ease-[var(--ease-n3)]',
             collapsed && 'opacity-0',
           )}
         >
           {label}
-        </span>
+        </OverflowMarqueeText>
       </span>
       {badge !== undefined && (
         <span
@@ -747,10 +940,10 @@ export function SidebarItem({
   const itemStyle = {
     '--r': `${radius.toFixed(2)}px`,
     minHeight: `${height}px`,
-    // The icon column sits at the same x in both widths: half of whatever the collapsed rail leaves
-    // beside the icon (minus 2px left+right rail borders), after any enclosing section's inline padding.
+    // Top-level items keep the icon centered in the collapsed rail; items nested inside
+    // SidebarGroup override `--sidebar-item-pad-x` to sit cleanly beside the vertical guide line.
     paddingInline:
-      'calc((var(--sidebar-rail, 64px) - 2px - 2 * var(--sidebar-section-pad, 0px) - var(--sidebar-icon, 15px)) / 2)',
+      'var(--sidebar-item-pad-x, calc((var(--sidebar-rail, 64px) - 2px - 2 * var(--sidebar-section-pad, 0px) - var(--sidebar-icon, 15px)) / 2))',
     ...style,
   } as CSSProperties;
 
@@ -770,6 +963,10 @@ export function SidebarItem({
         data-slot="sidebar-item"
         href={href}
         onClick={handleClick}
+        onMouseEnter={() => setEngaged(true)}
+        onMouseLeave={() => setEngaged(false)}
+        onFocus={() => setEngaged(true)}
+        onBlur={() => setEngaged(false)}
         aria-current={active ? 'page' : undefined}
         data-active={active ? '' : undefined}
         title={titleAttr}
@@ -790,6 +987,10 @@ export function SidebarItem({
       disabled={isDisabled}
       aria-disabled={isDisabled ? 'true' : undefined}
       onClick={handleClick}
+      onMouseEnter={() => setEngaged(true)}
+      onMouseLeave={() => setEngaged(false)}
+      onFocus={() => setEngaged(true)}
+      onBlur={() => setEngaged(false)}
       aria-current={active ? 'page' : undefined}
       data-active={active ? '' : undefined}
       title={titleAttr}

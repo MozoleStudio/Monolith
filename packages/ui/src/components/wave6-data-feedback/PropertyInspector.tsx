@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { Collapsible as BaseCollapsible } from '@base-ui/react/collapsible';
 import { ChevronDown } from 'lucide-react';
 import { ROW_HEIGHTS, concentricShellPadding, cornerRadius, innerCornerRadius } from '@mozole/monolith-core';
 import {
@@ -56,8 +57,8 @@ export function PropertyInspector({
     return initial;
   });
 
-  const toggleSection = (id: string, defaultOpen: boolean) => {
-    setOpenMap((prev) => ({ ...prev, [id]: !(prev[id] ?? defaultOpen) }));
+  const setSectionOpen = (id: string, nextOpen: boolean) => {
+    setOpenMap((prev) => ({ ...prev, [id]: nextOpen }));
   };
 
   const pad = getSafePadding(radius);
@@ -72,7 +73,7 @@ export function PropertyInspector({
       ref={measureRef}
       aria-label={title ?? 'Property inspector'}
       className={cn(
-        'monolith-shape overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--ink-primary)]',
+        'monolith-shape overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--ink-primary)] transition-[border-radius,padding] duration-[var(--dur-md)] ease-[var(--ease-n3)]',
         className,
       )}
       style={{ '--r': `${radius.toFixed(2)}px`, ...style } as CSSProperties}
@@ -104,13 +105,15 @@ export function PropertyInspector({
           const headingId = `${instanceId}-sec-${section.id}`;
           const panelId = `${instanceId}-panel-${section.id}`;
           return (
-            <section key={section.id} aria-labelledby={headingId}>
-              <button
-                type="button"
+            <BaseCollapsible.Root
+              key={section.id}
+              open={isOpen}
+              onOpenChange={(next) => setSectionOpen(section.id, next)}
+              render={<section aria-labelledby={headingId} />}
+            >
+              <BaseCollapsible.Trigger
                 id={headingId}
-                aria-expanded={isOpen}
                 aria-controls={panelId}
-                onClick={() => toggleSection(section.id, defaultOpen)}
                 className={cn(
                   'monolith-shape monolith-focus-directional flex w-full cursor-pointer items-center justify-between text-start font-medium uppercase tracking-wider text-[var(--ink-secondary)] outline-none transition-colors duration-[var(--dur-micro)] ease-[var(--ease-n3)] hover:bg-[var(--surface-3)]/75 hover:text-[var(--ink-primary)] pointer-coarse:min-h-[var(--touch-min)]',
                   pinnedControl.denseSecondary,
@@ -131,79 +134,73 @@ export function PropertyInspector({
                     !isOpen && '-rotate-90 rtl:rotate-90',
                   )}
                 />
-              </button>
+              </BaseCollapsible.Trigger>
 
-              <div
+              <BaseCollapsible.Panel
                 id={panelId}
-                aria-hidden={!isOpen}
-                inert={!isOpen}
+                keepMounted
                 data-panel-open={isOpen ? '' : undefined}
-                className={cn(
-                  'grid transition-[grid-template-rows,opacity] duration-[var(--dur-md)] ease-[var(--ease-n3)]',
-                  isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-                )}
+                className="h-[var(--collapsible-panel-height)] overflow-hidden transition-[height,opacity] duration-[var(--dur-md)] ease-[var(--ease-n3)] data-[ending-style]:h-0 data-[ending-style]:opacity-0 data-[starting-style]:h-0 data-[starting-style]:opacity-0"
               >
-                <div className="overflow-hidden">
-                  <dl
-                    className={cn(isDense ? 'space-y-[var(--space-inline)]' : 'space-y-[var(--space-tight)]')}
-                    style={interiorPaddingStyleXY(triggerOwnRadius)}
-                  >
-                    {section.items.map((item) => {
-                      const isPrimitiveValue =
-                        typeof item.value === 'string' ||
-                        typeof item.value === 'number';
-                      return (
-                        <div
-                          key={item.id}
+                <dl
+                  className={cn(isDense ? 'space-y-[var(--space-inline)]' : 'space-y-[var(--space-tight)]')}
+                  style={interiorPaddingStyleXY(triggerOwnRadius)}
+                >
+                  {section.items.map((item) => {
+                    const isPrimitiveValue =
+                      typeof item.value === 'string' ||
+                      typeof item.value === 'number';
+                    return (
+                      <div
+                        key={item.id}
+                        className={cn(
+                          'grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-[var(--space-tight)]',
+                          controlType[density].primary,
+                        )}
+                      >
+                        <dt
+                          id={!item.htmlFor ? item.labelId : undefined}
+                          title={item.description}
+                          className="truncate text-[var(--ink-muted)]"
+                        >
+                          {item.htmlFor ? (
+                            <label htmlFor={item.htmlFor} id={item.labelId} className="cursor-pointer">
+                              {item.label}
+                            </label>
+                          ) : (
+                            item.label
+                          )}
+                        </dt>
+                        <dd
                           className={cn(
-                            'grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-[var(--space-tight)]',
-                            controlType[density].primary,
+                            'flex min-w-0 items-center justify-end gap-[var(--space-inline)] text-end text-[var(--ink-primary)]',
+                            item.mono !== false && 'font-mono tabular-nums',
                           )}
                         >
-                          <dt
-                            id={!item.htmlFor ? item.labelId : undefined}
-                            title={item.description}
-                            className="truncate text-[var(--ink-muted)]"
-                          >
-                            {item.htmlFor ? (
-                              <label htmlFor={item.htmlFor} id={item.labelId} className="cursor-pointer">
-                                {item.label}
-                              </label>
-                            ) : (
-                              item.label
-                            )}
-                          </dt>
-                          <dd
-                            className={cn(
-                              'flex min-w-0 items-center justify-end gap-[var(--space-inline)] text-end text-[var(--ink-primary)]',
-                              item.mono !== false && 'font-mono tabular-nums',
-                            )}
-                          >
-                            {item.unit ? (
-                              <span
-                                dir="ltr"
-                                className="inline-flex min-w-0 items-center gap-[var(--space-inline)]"
-                              >
-                                <span className={cn(isPrimitiveValue ? 'truncate' : 'min-w-0')}>
-                                  {isolateBidiChildren(item.value, `prop-${item.id}`)}
-                                </span>
-                                <span className={`shrink-0 ${pinnedControl.denseSecondary} text-[var(--ink-muted)]`}>
-                                  {item.unit}
-                                </span>
-                              </span>
-                            ) : (
+                          {item.unit ? (
+                            <span
+                              dir="ltr"
+                              className="inline-flex min-w-0 items-center gap-[var(--space-inline)]"
+                            >
                               <span className={cn(isPrimitiveValue ? 'truncate' : 'min-w-0')}>
                                 {isolateBidiChildren(item.value, `prop-${item.id}`)}
                               </span>
-                            )}
-                          </dd>
-                        </div>
-                      );
-                    })}
-                  </dl>
-                </div>
-              </div>
-            </section>
+                              <span className={`shrink-0 ${pinnedControl.denseSecondary} text-[var(--ink-muted)]`}>
+                                {item.unit}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className={cn(isPrimitiveValue ? 'truncate' : 'min-w-0')}>
+                              {isolateBidiChildren(item.value, `prop-${item.id}`)}
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </BaseCollapsible.Panel>
+            </BaseCollapsible.Root>
           );
         })}
       </div>

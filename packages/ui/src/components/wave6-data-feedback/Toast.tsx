@@ -223,12 +223,10 @@ const ToastExternalViewportContext = createContext<{
 function ToastItem({
   toast,
   index,
-  isTopToast,
   placement,
 }: {
   toast: ToastObject;
   index: number;
-  isTopToast: boolean;
   placement: ToastPlacement;
 }) {
   const { density } = useMonolith();
@@ -243,8 +241,6 @@ function ToastItem({
     swipeLeft ? 'left' : 'right',
   ];
   const { isSteppedDown, surfaceClass } = useFrostedSurface({ globalCheck: true });
-  const effectiveSteppedDown = isSteppedDown || !isTopToast;
-  const effectiveSurfaceClass = effectiveSteppedDown ? 'monolith-surface-stepped' : surfaceClass;
   const isDense = density === 'dense';
   const toastRootRef = useRef<HTMLDivElement | null>(null);
   const restoreFocusAfterDismiss = useContext(ToastFocusRestoreContext);
@@ -289,7 +285,7 @@ function ToastItem({
       }}
       className={cn(
         'monolith-shape monolith-focusable [--glass-elevation:var(--shadow-3)] pointer-events-auto relative flex w-full max-w-full items-start gap-[var(--space-sibling)]',
-        effectiveSurfaceClass,
+        surfaceClass,
         'monolith-toast-motion',
         'data-[limited]:hidden',
         typeAccent,
@@ -303,7 +299,7 @@ function ToastItem({
         } as CSSProperties
       }
     >
-      <FrostedOverlayScope steppedDown={effectiveSteppedDown}>
+      <FrostedOverlayScope steppedDown={isSteppedDown}>
       <BaseToast.Content className="min-w-0 flex-1 space-y-[var(--space-inline)]">
         {toast.title && (
           <BaseToast.Title className="font-medium text-[var(--ink-primary)]">
@@ -373,7 +369,6 @@ function ToastList({
           key={toast.id}
           toast={toast}
           index={index}
-          isTopToast={index === 0}
           placement={placement}
         />
       ))}

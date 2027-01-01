@@ -90,6 +90,7 @@ export {
   SidebarHeader,
   SidebarFooter,
   SidebarSection,
+  SidebarGroup,
   SidebarItem,
   SidebarToggle,
   useSidebar,
@@ -100,6 +101,7 @@ export type {
   SidebarHeaderProps,
   SidebarFooterProps,
   SidebarSectionProps,
+  SidebarGroupProps,
   SidebarItemProps,
   SidebarToggleProps,
 } from './Sidebar.tsx';

@@ -2,6 +2,7 @@ import { useId, useMemo } from 'react';
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import { MIN_LABEL_PX } from '@mozole/monolith-core';
 import { useMonolith } from '../../context/MonolithProvider.tsx';
+import { useRootFontScale } from '../../utils/root-font-scale.ts';
 import { ChartShell } from '../chart-shell.tsx';
 import type { ChartShellLabels } from '../chart-shell.tsx';
 import {
@@ -93,7 +94,8 @@ export function BarChart({
 }: BarChartProps) {
   const { density } = useMonolith();
   const isDense = density === 'dense';
-  const tickFontSize = MIN_LABEL_PX;
+  const fontScale = useRootFontScale();
+  const tickFontSize = MIN_LABEL_PX * fontScale;
   const tickFontSizeCss = `calc(${MIN_LABEL_PX} * var(--type-unit, 1px))`;
   const patternUid = useId().replaceAll(':', '');
 
@@ -107,10 +109,16 @@ export function BarChart({
 
   const labels = useMemo(() => normalizeChartLabels(resolvedSeries), [resolvedSeries]);
 
+  const yAxisTickCount = useMemo(() => {
+    const reservedY = (showValues ? Math.ceil(35 * fontScale) : Math.ceil(12 * fontScale)) + Math.ceil(30 * fontScale);
+    const usablePlotH = Math.max(48, height - reservedY);
+    return Math.max(2, Math.min(5, Math.floor(usablePlotH / (tickFontSize * 1.4))));
+  }, [fontScale, height, showValues, tickFontSize]);
+
   const domain = useMemo(() => {
     const values = resolvedSeries.flatMap((s) => s.data.map((d) => d.value));
-    return computeNiceDomain(values, { zeroBaseline: true, tickCount: 5 });
-  }, [resolvedSeries]);
+    return computeNiceDomain(values, { zeroBaseline: true, tickCount: yAxisTickCount });
+  }, [resolvedSeries, yAxisTickCount]);
 
   const maxTickChars = useMemo(
     () =>
@@ -121,10 +129,10 @@ export function BarChart({
     [domain.ticks, valueFormatter],
   );
 
-  const padLeft = Math.max(42, Math.ceil(maxTickChars * 8.2 + 14));
+  const padLeft = Math.max(Math.ceil(42 * fontScale), Math.ceil(maxTickChars * 8.2 * fontScale + 14));
   const padRight = 14;
-  const padTop = showValues ? 22 : 12;
-  const padBottom = 30;
+  const padTop = showValues ? Math.ceil(22 * fontScale) : Math.ceil(12 * fontScale);
+  const padBottom = Math.ceil(30 * fontScale);
 
   const getPlotBounds = (plotWidth: number) => {
     const xStart = padLeft;
@@ -185,12 +193,13 @@ export function BarChart({
           showValues &&
           (labels.length > 1 || seriesCount > 1) &&
           adjacentLabelSpacing < maxValueLabelWidth + 2;
+        const staggerStep = Math.ceil(13 * fontScale);
         const hasNegativeValues = showValues && domain.min < 0;
-        const effectivePadTop = padTop + (staggerValueLabels ? 13 : 0);
+        const effectivePadTop = padTop + (staggerValueLabels ? staggerStep : 0);
         const effectivePadBottom =
-          padBottom + (hasNegativeValues ? tickFontSize + 6 + (staggerValueLabels ? 13 : 0) : 0);
+          padBottom + (hasNegativeValues ? tickFontSize + Math.ceil(6 * fontScale) + (staggerValueLabels ? staggerStep : 0) : 0);
         const plotBottom = Math.max(effectivePadTop + 24, plotHeight - effectivePadBottom);
-        const xTickY = plotBottom + (effectivePadBottom - 12);
+        const xTickY = plotBottom + (effectivePadBottom - Math.ceil(12 * fontScale));
         const zeroY = valueToY(0, domain, effectivePadTop, plotBottom);
 
         const safeActivePointIndex =
@@ -276,11 +285,11 @@ export function BarChart({
               const rawX = rectX + barWidth / 2;
               const x = Math.min(Math.max(rawX, minCenter), maxCenter);
               const seqIdx = catIdx * seriesCount + sIdx;
-              const staggerOffset = staggerValueLabels && seqIdx % 2 === 1 ? 13 : 0;
+              const staggerOffset = staggerValueLabels && seqIdx % 2 === 1 ? staggerStep : 0;
               const y =
                 datum.value < 0
-                  ? yVal + tickFontSize + 2 + staggerOffset
-                  : rectY - 6 - staggerOffset;
+                  ? yVal + tickFontSize + Math.ceil(2 * fontScale) + staggerOffset
+                  : rectY - Math.ceil(6 * fontScale) - staggerOffset;
               candidates.push({ key: `${s.id}-${catIdx}`, catIdx, x, y, estW, text });
             });
           });
@@ -338,8 +347,8 @@ export function BarChart({
             if (hitsAxis) continue;
             const collides = placedBoxes.some(
               (p) =>
-                Math.abs(c.x - p.x) < (c.estW + p.estW) / 2 + 6 &&
-                Math.abs(c.y - p.y) < tickFontSize + 3,
+                Math.abs(c.x - p.x) < (c.estW + p.estW) / 2 + Math.ceil(6 * fontScale) &&
+                Math.abs(c.y - p.y) < tickFontSize + Math.ceil(3 * fontScale),
             );
             if (collides) continue;
             placedBoxes.push({ x: c.x, y: c.y, estW: c.estW });
@@ -348,7 +357,8 @@ export function BarChart({
         }
 
         const showLegend = seriesCount > 1;
-        const legendRowHeight = isDense ? 16 : 18;
+        const legendRowHeight = Math.ceil((isDense ? 16 : 18) * fontScale);
+        const legendGapTop = Math.ceil(20 * fontScale);
         const legendLeft = 8;
         const legendRight = Math.max(legendLeft + 80, plotWidth - 8);
         const legendMaxTextW = Math.max(48, legendRight - legendLeft - 20);
@@ -401,7 +411,7 @@ export function BarChart({
               color,
             });
             if (lines.length === 1) {
-              cursorX += itemW + 16;
+              cursorX += itemW + Math.ceil(16 * fontScale);
             } else {
               row += lines.length;
               cursorX = legendLeft;
@@ -411,7 +421,7 @@ export function BarChart({
           legendTotalRows =
             legendItems.reduce((maxRow, item) => Math.max(maxRow, item.row + item.lines.length), 0);
         }
-        const legendHeight = showLegend ? legendTotalRows * legendRowHeight + 12 : 0;
+        const legendHeight = showLegend ? legendTotalRows * legendRowHeight + Math.ceil(16 * fontScale) : 0;
         const svgHeight = plotHeight + legendHeight;
 
         return (
@@ -579,7 +589,7 @@ export function BarChart({
 
             {showLegend &&
               legendItems.map((item) => {
-                const baseY = xTickY + 20 + item.row * legendRowHeight;
+                const baseY = xTickY + legendGapTop + item.row * legendRowHeight;
                 return (
                   <g key={`legend-${item.series.id}`} data-slot="chart-legend-item">
                     <rect

@@ -23,7 +23,7 @@ import { useResizeSubscription } from '../../utils/resize-subscription.ts';
 import { controlType, flowingTextStyle } from '../../utils/typography.ts';
 import { inlineInteriorPadding, interiorPaddingStyle } from '../interior-padding.ts';
 import { useModalLayerState, usePopupClearancePx, zLayer } from '../wave5-overlays/helpers.ts';
-import { ScrollArea } from '../wave6-data-feedback/ScrollArea.tsx';
+import { SCROLLBAR_MIN_EDGE, SCROLLBAR_TRACK_PX, ScrollArea } from '../wave6-data-feedback/ScrollArea.tsx';
 import { Spinner } from '../wave6-data-feedback/Spinner.tsx';
 import { useFieldScope } from './Field.tsx';
 import {
@@ -938,6 +938,7 @@ export function Combobox({
                         flush
                         viewportTabIndex={-1}
                         cornerInset={Math.max(4, Math.ceil(popupPad))}
+                        trackEdgeOffset={Math.max(SCROLLBAR_MIN_EDGE, Math.floor((popupPad - SCROLLBAR_TRACK_PX) / 2))}
                         className="min-h-0 flex-1 w-full"
                         contentClassName="w-full min-w-0"
                         contentStyle={{ minWidth: '100%', maxWidth: '100%' }}

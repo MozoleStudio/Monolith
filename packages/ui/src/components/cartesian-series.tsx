@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { CSSProperties, Ref } from 'react';
 import { MIN_LABEL_PX } from '@mozole/monolith-core';
 import { useMonolith } from '../context/MonolithProvider.tsx';
+import { useRootFontScale } from '../utils/root-font-scale.ts';
 import { ChartMarker, ChartShell } from './chart-shell.tsx';
 import type { ChartShellLabels } from './chart-shell.tsx';
 import {
@@ -67,7 +68,8 @@ export function CartesianSeriesChart({
 }: InternalCartesianChartProps) {
   const { density } = useMonolith();
   const isDense = density === 'dense';
-  const tickFontSize = MIN_LABEL_PX;
+  const fontScale = useRootFontScale();
+  const tickFontSize = MIN_LABEL_PX * fontScale;
   const tickFontSizeCss = `calc(${MIN_LABEL_PX} * var(--type-unit, 1px))`;
   const isArea = variant === 'area';
 
@@ -92,9 +94,10 @@ export function CartesianSeriesChart({
     [series, tickFontSize],
   );
 
-  const padLeft = Math.max(44, Math.ceil(maxTickChars * 8.2 + 14));
-  const padTop = yLabel ? 26 : 14;
-  const padBottom = 28;
+  const padLeft = Math.max(Math.ceil(44 * fontScale), Math.ceil(maxTickChars * 8.2 * fontScale + 14));
+  const padTop = yLabel ? Math.ceil(26 * fontScale) : Math.ceil(14 * fontScale);
+  const padBottom = fontScale > 1 ? Math.ceil(tickFontSize * 1.4) + 14 : 28;
+  const xTickOffsetY = fontScale > 1 ? Math.ceil(tickFontSize * 1.25) + 6 : 16;
 
   const getPlotGeometry = (plotWidth: number) => {
     const widePadRight =
@@ -106,7 +109,7 @@ export function CartesianSeriesChart({
       series.length > 0 &&
       (plotWidth <= 480 || maxDirectLabelWidth > Math.max(0, widePadRight - 12));
     const padRight = narrowDirectLabels ? 16 : widePadRight;
-    const xStart = padLeft + 8;
+    const xStart = padLeft + Math.ceil(8 * fontScale);
     const xEnd = Math.max(xStart + 24, plotWidth - padRight);
     const availableDirectLabelWidth = Math.max(0, plotWidth - (xEnd + 10) - 2);
     return { xStart, xEnd, padRight, availableDirectLabelWidth, narrowDirectLabels };
@@ -143,7 +146,8 @@ export function CartesianSeriesChart({
           : zeroBaseline && domain.min <= 0 && domain.max >= 0
             ? valueToY(0, domain, padTop, plotBottom)
             : plotBottom;
-        const legendRowHeight = isDense ? 16 : 18;
+        const legendRowHeight = Math.ceil((isDense ? 16 : 18) * fontScale);
+        const legendStartOffsetY = fontScale > 1 ? xTickOffsetY + Math.ceil(20 * fontScale) : 32;
         const legendAvailableWidth = Math.max(24, plotWidth - padLeft - 40);
         const legendLines = narrowDirectLabels
           ? series.flatMap((s, sIdx) =>
@@ -152,7 +156,9 @@ export function CartesianSeriesChart({
               ),
             )
           : [];
-        const legendHeight = narrowDirectLabels ? legendLines.length * legendRowHeight + 8 : 0;
+        const legendHeight = narrowDirectLabels
+          ? legendLines.length * legendRowHeight + Math.ceil(12 * fontScale) + Math.max(0, legendStartOffsetY - padBottom)
+          : 0;
         const svgHeight = plotHeight + legendHeight;
 
         const directTargets: DirectLabelTarget[] = [];
@@ -233,9 +239,9 @@ export function CartesianSeriesChart({
 
         const directLabels = resolveDirectLabelPositions(
           directTargets,
-          padTop + 6,
-          plotBottom - 6,
-          isDense ? 16 : 18,
+          padTop + Math.ceil(6 * fontScale),
+          plotBottom - Math.ceil(6 * fontScale),
+          legendRowHeight,
         );
         const xTicks = layoutCategoryAxis(
           labels,
@@ -340,7 +346,7 @@ export function CartesianSeriesChart({
               <text
                 key={`xtick-${tick.index}-${tick.fullLabel}`}
                 x={tick.x}
-                y={plotBottom + 16}
+                y={plotBottom + xTickOffsetY}
                 textAnchor={tick.textAnchor}
                 fill="var(--ink-secondary)"
                 fontSize={tickFontSize}
@@ -419,7 +425,7 @@ export function CartesianSeriesChart({
 
             {narrowDirectLabels
               ? legendLines.map((row, rowIdx) => {
-                  const y = plotBottom + 32 + rowIdx * legendRowHeight;
+                  const y = plotBottom + legendStartOffsetY + rowIdx * legendRowHeight;
                   const channel = chartSeriesChannel(row.sIdx);
                   const color = chartColorVar(row.sIdx);
                   return (

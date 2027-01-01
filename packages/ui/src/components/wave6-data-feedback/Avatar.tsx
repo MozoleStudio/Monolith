@@ -171,15 +171,11 @@ export function AvatarGroup({
   const safeMax = Number.isFinite(max) ? Math.max(0, Math.floor(max)) : 0;
   const visible = items.slice(0, safeMax);
   const overflow = items.length - visible.length;
-  const isDense = density === 'dense';
   const px = SIZE_PX[density][size];
   const radius = cornerRadius(px, 0, density);
-  const stackSpacingClass =
-    px <= 32
-      ? 'gap-[var(--space-inline)]'
-      : isDense
-        ? '-space-x-1'
-        : '-space-x-1.5';
+  // Superellipse (n = 3) avatars have nearly straight vertical flanks; negative overlap slices
+  // directly into neighboring two-letter initials in both densities. Use a consistent inline gap.
+  const stackSpacingClass = 'gap-[var(--space-inline)]';
 
   return (
     <AvatarGroupSizeContext.Provider value={size}>

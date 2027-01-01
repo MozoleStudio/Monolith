@@ -292,6 +292,7 @@ export function MonolithProvider({
         ? 'oklch(from var(--accent) calc(l + var(--active-delta-l)) c h)'
         : interactiveStates.activeHex,
       '--accent-focus': focusColor,
+      '--accent-indicator': theme === 'dark' ? resolved.darkIndicator : resolved.lightIndicator,
     };
     for (const stop of resolved.scale) {
       vars[`--color-accent-${stop.step}`] = stop.hex;
