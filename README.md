@@ -18,7 +18,7 @@ A technology-independent human interface specification grounded in mathematics, 
 <br />
 
 [![CI](https://github.com/MozoleStudio/Monolith/actions/workflows/ci.yml/badge.svg)](https://github.com/MozoleStudio/Monolith/actions/workflows/ci.yml)
-[![Version](./.github/assets/badge-version.svg)](https://github.com/MozoleStudio/Monolith/releases/tag/v0.1.0-beta.1)
+[![Version](./.github/assets/badge-version.svg)](https://github.com/MozoleStudio/Monolith/releases/tag/v0.1.1-beta.1)
 [![Spec License: CC BY-ND 4.0](./.github/assets/badge-spec-license.svg)](./LICENSE-docs)
 [![Code License: MIT](./.github/assets/badge-code-license.svg)](./LICENSE)
 

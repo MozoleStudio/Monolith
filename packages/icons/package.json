@@ -1,6 +1,6 @@
 {
   "name": "@mozole/monolith-icons",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.1-beta.1",
   "description": "Monolith SVG icons in five harmonic optical sizes (12, 15, 20, 24, 30 u), with 648 outline and 424 filled variants plus SVG sprites.",
   "license": "MIT",
   "type": "module",

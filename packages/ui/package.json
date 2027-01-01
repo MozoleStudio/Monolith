@@ -1,6 +1,6 @@
 {
   "name": "@mozole/monolith",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.1-beta.1",
   "description": "Mathematical design system and 85 accessible React 19 component families across 7 waves built on cubic superellipse geometry, OKLCH/APCA color, and optical meniscus glass.",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="129" height="20" role="img" aria-label="version: 0.1.0-beta.1">
-  <title>version: 0.1.0-beta.1</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="129" height="20" role="img" aria-label="version: 0.1.1-beta.1">
+  <title>version: 0.1.1-beta.1</title>
   <clipPath id="r-version">
     <rect width="129" height="20" rx="3" fill="#fff"/>
   </clipPath>
@@ -9,6 +9,6 @@
   </g>
   <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
     <text x="265" y="140" transform="scale(.1)" fill="#fff" textLength="410">version</text>
-    <text x="890" y="140" transform="scale(.1)" fill="#fff" textLength="680">0.1.0-beta.1</text>
+    <text x="890" y="140" transform="scale(.1)" fill="#fff" textLength="680">0.1.1-beta.1</text>
   </g>
 </svg>
